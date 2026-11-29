@@ -115,6 +115,15 @@ fun ShopPage(d: Data, nav: Nav) {
         Box(Modifier.card(22.dp)) { GymScene(d.team, d.s.items - d.s.hidden, Pose.IDLE, preview = preview, sky = app.pumpling.ui.art.Sky.of(d.s)) }
         app.pumpling.ui.components.Hint("shop", d.s.seen, Icons.PLATE, tr("Обставьте зал", "Furnish the gym"), tr("Блины дают за тренировки, рекорды и задания. Нажмите на вещь – она появится в зале на примерку.", "Plates come from workouts, records and quests. Tap a thing to try it in the gym."), Modifier.padding(vertical = 12.dp))
         if ("shop" in d.s.seen) Spacer(Modifier.height(12.dp))
+        // where the team lives between workouts: the gym with its things, home or outside
+        Text(tr("Где живёт команда", "Where the team lives"), style = T.bodyB, modifier = Modifier.padding(bottom = 6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (p in listOf(app.pumpling.domain.Place.GYM, app.pumpling.domain.Place.HOME, app.pumpling.domain.Place.STREET))
+                app.pumpling.ui.components.Chip(p.label, d.s.room == p.code) { c.write { settings.update { s -> s.copy(room = p.code) } } }
+        }
+        Text(if (d.s.room == "gym") tr("На главном экране команда в зале, с купленными вещами. Во время тренировки – там, где вы её отметили.", "On the home screen the team is in the gym, with the things bought. During a workout, wherever you marked it.")
+             else tr("На главном экране команда ${if (d.s.room == "home") "дома" else "на улице"}. Купленные вещи стоят в зале – они видны, если выбрать зал.", "On the home screen the team is ${if (d.s.room == "home") "at home" else "outside"}. The things bought stay in the gym and show when the gym is chosen."),
+            style = T.small, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
         val ctx = LocalContext.current
         Shop.all.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

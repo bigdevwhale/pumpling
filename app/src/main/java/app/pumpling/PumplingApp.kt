@@ -213,7 +213,7 @@ class AppContainer(context: Context) {
 
     private class Finished(val w: Workout, val sets: List<WSet>, val out: Outcome, val week: Long, val questIds: List<String>, val doneBefore: Set<String>)
 
-    suspend fun finish(workoutId: Long, title: String, note: String, feel: Int, end: Long = System.currentTimeMillis(), place: String = ""): Outcome? = lock.withLock {
+    suspend fun finish(workoutId: Long, title: String, note: String, feel: Int, end: Long = System.currentTimeMillis(), place: String = "", kcal: Int = 0): Outcome? = lock.withLock {
         val s = settings.now()
         // Everything in the database changes together or not at all: pets fed without the workout closed would be fed again.
         val f = db.withTransaction {
@@ -236,7 +236,7 @@ class AppContainer(context: Context) {
             val (out0, fed) = Engine.feed(w.copy(place = place.trim()), marked, before, beforeSets, pets, s)
             dao.updatePets(fed)
             val leader = Engine.team(fed).firstOrNull()?.species.orEmpty()
-            val finished = w.copy(end = maxOf(end, w.start + 60_000), title = title.trim(), note = note.trim(), feel = feel, place = place.trim(),
+            val finished = w.copy(end = maxOf(end, w.start + 60_000), title = title.trim(), note = note.trim(), feel = feel, place = place.trim(), kcal = kcal,
                 food = out0.food, prs = out0.records.map { it.first.exId to it.second }.distinct().size, leader = leader)
             // eggs found
             val tally = Tally(all + finished, allSets.filter { it.workoutId != workoutId && it.workoutId in (all.map { it.id }.toSet()) } + marked, s)
@@ -296,13 +296,13 @@ class AppContainer(context: Context) {
      * Ends the editing of a finished workout: unticked sets go, the details are saved and records are
      * marked again. What the pets ate stays as it was. Returns false when no set is left and the workout is deleted.
      */
-    suspend fun saveEdit(workoutId: Long, title: String, note: String, feel: Int, start: Long, end: Long, place: String? = null): Boolean = lock.withLock {
+    suspend fun saveEdit(workoutId: Long, title: String, note: String, feel: Int, start: Long, end: Long, place: String? = null, kcal: Int? = null): Boolean = lock.withLock {
         val kept = db.withTransaction {
             val w = dao.workout(workoutId) ?: return@withTransaction null
             val mine = dao.setsOfNow(workoutId)
             mine.filter { !it.done }.forEach { dao.deleteSet(it.id) }
             if (mine.none { it.done }) { dao.deleteWorkout(workoutId); remark(w.start); return@withTransaction null }
-            val now = w.copy(title = title.trim(), note = note.trim(), feel = feel, place = place?.trim() ?: w.place, start = start, end = maxOf(end, start + 60_000))
+            val now = w.copy(title = title.trim(), note = note.trim(), feel = feel, place = place?.trim() ?: w.place, kcal = kcal ?: w.kcal, start = start, end = maxOf(end, start + 60_000))
             dao.update(now)
             remark(minOf(w.start, start))
             now

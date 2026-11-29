@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.14.0] - 2026-11-29
+
+### Added
+- **Calories (#37):** finishing or editing any workout, write down the calories a watch or the machine showed. They show in the workout and in the journal, and go into the backup.
+- **Where the team lives:** in the gym (tap the scene) choose the gym, home or outside. The home screen shows the team there between workouts; during one, wherever it was marked. Things bought stay in the gym.
+
+<!-- tg
+Теперь можно записать калории за любую тренировку – с часов или тренажёра, они видны в журнале
+Можно выбрать, где живёт команда: в зале, дома или на улице – нажмите на зал на главном экране
+-->
+
 ## [1.13.0] - 2026-11-26
 
 ### Added

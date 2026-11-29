@@ -36,6 +36,8 @@ data class Workout(
     @ColumnInfo(defaultValue = "") val muscles: String = "",
     /** Where it was – home, the gym, a studio… – as the user named it; empty if not said (#13). */
     @ColumnInfo(defaultValue = "") val place: String = "",
+    /** Calories burned, as a watch or the machine showed them; 0 if not said (#37). */
+    @ColumnInfo(defaultValue = "0") val kcal: Int = 0,
 )
 
 /**
@@ -190,8 +192,8 @@ interface Dao0 {
     @Query("DELETE FROM OwnEx") suspend fun clearOwnEx()
 }
 
-@Database(entities = [Workout::class, WSet::class, OwnEx::class, Routine::class, Body::class, Pet::class], version = 4, exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)])
+@Database(entities = [Workout::class, WSet::class, OwnEx::class, Routine::class, Body::class, Pet::class], version = 5, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)])
 abstract class Db : RoomDatabase() {
     abstract fun dao(): Dao0
 

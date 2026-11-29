@@ -437,6 +437,7 @@ private fun FinishSheet(d: Data, nav: Nav, onClose: () -> Unit) {
     var mins by remember { mutableStateOf(60) }
     val isClass = w.classOf.isNotEmpty()
     var place by remember { mutableStateOf(w.place) }
+    var kcal by remember { mutableStateOf(if (w.kcal > 0) "${w.kcal}" else "") }
     var hard by remember { mutableStateOf(0) }
     var muscles by remember { mutableStateOf(Catalog.of(w.classOf.ifEmpty { "group_class" }).muscles.toSet()) }
     val done = d.setsBy[w.id].orEmpty().count { it.done } + if (isClass) 1 else 0
@@ -466,6 +467,8 @@ private fun FinishSheet(d: Data, nav: Nav, onClose: () -> Unit) {
         }
         Text(tr("Где?", "Where?"), style = T.bodyB, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
         app.pumpling.ui.components.PlacePick(place) { place = it }
+        Text(tr("Калории", "Calories"), style = T.bodyB, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+        Field(kcal, { v -> kcal = v.filter(Char::isDigit).take(5) }, tr("Сколько сожгли, по часам или тренажёру", "Burned, from a watch or the machine"), Modifier.fillMaxWidth(), number = true)
         if (w.manual) {
             Text(tr("Сколько длилась?", "How long was it?"), style = T.bodyB, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
             app.pumpling.ui.components.MinutesPick(mins) { mins = it }
@@ -476,7 +479,7 @@ private fun FinishSheet(d: Data, nav: Nav, onClose: () -> Unit) {
             val picked = app.pumpling.domain.Muscle.entries.filter { m -> m in muscles }
             c.write { val end = if (w.manual) w.start + mins * 60_000L else System.currentTimeMillis()
                 if (isClass) closeClass(w.id, hard, picked, end)
-                val out = finish(w.id, title, note, feel, end, place)
+                val out = finish(w.id, title, note, feel, end, place, kcal.toIntOrNull() ?: 0)
                 nav.pop(); if (out != null) nav.push(Screen.Result(w.id, out)) else say(tr("Пустая тренировка не сохранена", "An empty workout isn't saved")) }
         }
     }
@@ -495,6 +498,7 @@ private fun EditSheet(w: app.pumpling.data.Workout, d: Data, nav: Nav, onClose: 
     var mins0 by remember { mutableStateOf(t0.hour * 60 + t0.minute) }
     var mins by remember { mutableStateOf(maxOf(1L, (w.end - w.start) / 60_000).toInt()) }
     var place by remember { mutableStateOf(w.place) }
+    var kcal by remember { mutableStateOf(if (w.kcal > 0) "${w.kcal}" else "") }
     Sheet(onClose) {
         Text(tr("Сохранить изменения", "Save the changes"), style = T.h2)
         Spacer(Modifier.height(12.dp))
@@ -508,6 +512,8 @@ private fun EditSheet(w: app.pumpling.data.Workout, d: Data, nav: Nav, onClose: 
         }
         Text(tr("Где?", "Where?"), style = T.bodyB, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
         app.pumpling.ui.components.PlacePick(place) { place = it }
+        Text(tr("Калории", "Calories"), style = T.bodyB, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+        Field(kcal, { v -> kcal = v.filter(Char::isDigit).take(5) }, tr("Сколько сожгли, по часам или тренажёру", "Burned, from a watch or the machine"), Modifier.fillMaxWidth(), number = true)
         Text(tr("Когда началась", "When it started"), style = T.bodyB, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             app.pumpling.ui.components.DayPick(day) { day = it }
@@ -519,7 +525,7 @@ private fun EditSheet(w: app.pumpling.data.Workout, d: Data, nav: Nav, onClose: 
         Btn(tr("Сохранить", "Save"), Modifier.fillMaxWidth(), color = C.ok) {
             val start = java.time.LocalDate.ofEpochDay(day).atStartOfDay(zone).toInstant().toEpochMilli() + mins0 * 60_000L
             onClose()
-            c.write { if (saveEdit(w.id, title, note, feel, start, start + mins * 60_000L, place)) say(tr("Тренировка сохранена", "Workout saved")) else say(tr("Подходов не осталось – тренировка удалена", "No sets left – the workout is deleted")) }
+            c.write { if (saveEdit(w.id, title, note, feel, start, start + mins * 60_000L, place, kcal.toIntOrNull() ?: 0)) say(tr("Тренировка сохранена", "Workout saved")) else say(tr("Подходов не осталось – тренировка удалена", "No sets left – the workout is deleted")) }
             nav.pop()
         }
     }

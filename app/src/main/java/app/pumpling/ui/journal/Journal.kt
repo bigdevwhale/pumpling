@@ -273,7 +273,8 @@ fun WorkoutPage(id: Long, d: Data, nav: Nav) {
                     Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         listOfNotNull(app.pumpling.domain.span(w.end - w.start) to tr("длилась", "long"),
                             if (tons > 0) tonnage(tons) to tr("поднято", "lifted") else if (meters > 0) app.pumpling.domain.km(meters) to tr("дистанция", "distance") else null,
-                            "${work.size}" to tr("подходов", "sets")).forEach { (v, l) ->
+                            "${work.size}" to tr("подходов", "sets"),
+                            if (w.kcal > 0) "${w.kcal}" to tr("ккал", "kcal") else null).forEach { (v, l) ->
                             Column { Text(v, style = T.numS.copy(color = Color.White), maxLines = 1); Text(l, style = T.tiny.copy(color = Color(0xCCFFFFFF))) } }
                     }
                 }
@@ -705,7 +706,8 @@ private fun HistoryRow(w: Workout, d: Data, st: Stats, onClick: () -> Unit) {
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(w.title.ifEmpty { tr("Тренировка", "Workout") }, style = T.bodyB, maxLines = 1)
             val t = work.sumOf { st.tonnageOf(it) }; val m = work.sumOf { it.meters }
-            Text(listOfNotNull(app.pumpling.domain.Place.of(w.place)?.label, app.pumpling.domain.span(w.end - w.start), t.takeIf { it > 0 }?.let { tonnage(it) }, m.takeIf { it > 0 && t == 0.0 }?.let { app.pumpling.domain.km(it) })
+            Text(listOfNotNull(app.pumpling.domain.Place.of(w.place)?.label, app.pumpling.domain.span(w.end - w.start), t.takeIf { it > 0 }?.let { tonnage(it) }, m.takeIf { it > 0 && t == 0.0 }?.let { app.pumpling.domain.km(it) },
+                w.kcal.takeIf { it > 0 }?.let { tr("$it ккал", "$it kcal") })
                 .joinToString(" · "), style = T.small, maxLines = 1)
             // what was trained, as one thin stripe
             if (cats.isNotEmpty()) Row(Modifier.padding(top = 6.dp).width(150.dp).height(4.dp).clip(RoundedCornerShape(50))) {
