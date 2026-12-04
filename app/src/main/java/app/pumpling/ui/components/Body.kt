@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +56,27 @@ object BodyArt {
         }.also { parts = it }
     }
 
+    private val regions = HashMap<Part, android.graphics.Region>()
+
+    /**
+     * The muscle under ([x], [y]) on a figure [w]×[h] drawn as [Figure] draws it (#38), or the nearest one a finger's
+     * width away; null off the body.
+     */
+    fun hit(ctx: Context, w: Float, h: Float, x: Float, y: Float): Muscle? {
+        val k = minOf(w / (724f * 2 + 20f), h / 1448f); val ox = (w - (724f * 2 + 20f) * k) / 2
+        val front = x < ox + (724f + 10f) * k
+        val px = (x - ox - if (front) 0f else (724f + 20f) * k) / k; val py = y / k
+        val mine = parts(ctx).filter { it.front == front && it.muscle != null }
+        fun region(p: Part) = synchronized(regions) { regions.getOrPut(p) {
+            val b = RectF(); p.path.computeBounds(b, true)
+            android.graphics.Region().apply { setPath(p.path, android.graphics.Region(b.left.toInt() - 1, b.top.toInt() - 1, b.right.toInt() + 1, b.bottom.toInt() + 1)) } } }
+        mine.lastOrNull { region(it).contains(px.toInt(), py.toInt()) }?.let { return it.muscle }
+        val reach = 48f
+        return mine.minByOrNull { p -> val b = RectF(); p.path.computeBounds(b, true)
+            val dx = maxOf(b.left - px, 0f, px - b.right); val dy = maxOf(b.top - py, 0f, py - b.bottom); dx * dx + dy * dy }
+            ?.takeIf { p -> val b = RectF(); p.path.computeBounds(b, true); maxOf(b.left - px, 0f, px - b.right) < reach && maxOf(b.top - py, 0f, py - b.bottom) < reach }?.muscle
+    }
+
     /** Draws both sides into an android Canvas box, for the share cards. [col] is null for plain skin. */
     fun draw(ctx: Context, c: android.graphics.Canvas, box: RectF, skin: Int, line: Int, col: (Muscle) -> Int?) {
         val k = minOf(box.width() / (724f * 2 + 20f), box.height() / 1448f)
@@ -78,12 +101,14 @@ object BodyArt {
 
 /** Both sides on a Compose canvas: [col] picks each muscle's colour, null for plain skin. */
 @Composable
-private fun Figure(h: Dp, col: (Muscle) -> Color?) {
+private fun Figure(h: Dp, onTap: ((Muscle) -> Unit)? = null, col: (Muscle) -> Color?) {
     val ctx = LocalContext.current
     val parts = BodyArt.parts(ctx)
     val skin = lerp(C.card, C.mute, if (C.dark) .22f else .12f)
     val line = lerp(skin, C.ink, .4f)
-    Canvas(Modifier.fillMaxWidth().height(h)) {
+    val tap = if (onTap == null) Modifier else Modifier.pointerInput(Unit) {
+        detectTapGestures { o -> BodyArt.hit(ctx, size.width.toFloat(), size.height.toFloat(), o.x, o.y)?.let(onTap) } }
+    Canvas(Modifier.fillMaxWidth().height(h).then(tap)) {
         val k = minOf(size.width / (724f * 2 + 20f), size.height / 1448f)
         val ox = (size.width - (724f * 2 + 20f) * k) / 2
         for (front in listOf(true, false)) {
@@ -97,11 +122,11 @@ private fun Figure(h: Dp, col: (Muscle) -> Color?) {
     }
 }
 
-/** Each muscle coloured by [v] (0..1): plain when untouched, [color] when worked hard. */
+/** Each muscle coloured by [v] (0..1): plain when untouched, [color] when worked hard. [onTap] makes the muscles tappable. */
 @Composable
-fun BodyMap(v: Map<Muscle, Double>, modifier: Modifier = Modifier, color: Color = C.acc, h: Dp = 220.dp) {
+fun BodyMap(v: Map<Muscle, Double>, modifier: Modifier = Modifier, color: Color = C.acc, h: Dp = 220.dp, onTap: ((Muscle) -> Unit)? = null) {
     val rest = lerp(C.card, C.mute, if (C.dark) .6f else .45f); val low = lerp(rest, color, .25f)
-    Column(modifier) { Figure(h) { m -> val t = (v[m] ?: 0.0).toFloat().coerceIn(0f, 1f); if (t <= .02f) rest else lerp(low, color, .3f + .7f * t) } }
+    Column(modifier) { Figure(h, onTap) { m -> val t = (v[m] ?: 0.0).toFloat().coerceIn(0f, 1f); if (t <= .02f) rest else lerp(low, color, .3f + .7f * t) } }
 }
 
 /**

@@ -240,8 +240,31 @@ fun SettingsPage(d: Data, nav: Nav) {
             0 -> {
                 Setting(Icons.CAL, C.ok, tr("Тренировок в неделю", "Workouts a week"), tr("Неделя с целью продлевает серию; пропуски внутри недели не страшны", "A week with the goal keeps the streak; gaps inside it are fine")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { (1..7).forEach { n -> Chip("$n", s.weekGoal == n) { set { it.copy(weekGoal = n) } } } } }
+                // which workouts go to that goal (#39, #16): by place and by length
+                Setting(Icons.GYM, C.ok, tr("Что идёт в цель", "What counts"),
+                    if (!app.pumpling.domain.Goal.narrowed(s)) tr("Любая тренировка", "Any workout")
+                    else listOfNotNull(
+                        s.goalPlaces.takeIf { it.isNotEmpty() }?.let { ps -> app.pumpling.domain.Place.entries.filter { it.code in ps }.joinToString(", ") { it.label } },
+                        s.goalMin.takeIf { it > 0 }?.let { tr("от $it мин", "$it min or longer") },
+                    ).joinToString(" · ").replaceFirstChar { it.uppercase() } + tr(". Остальные тренировки кормят питомцев, но в цель не идут", ". Other workouts still feed the pets, they just don't count")) {
+                    Column {
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Chip(tr("Все места", "Any place"), s.goalPlaces.isEmpty()) { set { it.copy(goalPlaces = emptySet()) } }
+                            app.pumpling.domain.Place.entries.forEach { pl -> Chip(pl.label, pl.code in s.goalPlaces) {
+                                set { st -> val ps = if (pl.code in st.goalPlaces) st.goalPlaces - pl.code else st.goalPlaces + pl.code
+                                    st.copy(goalPlaces = if (ps.size == app.pumpling.domain.Place.entries.size) emptySet() else ps) } } }
+                        }
+                        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(0, 20, 30, 45, 60).forEach { m -> Chip(if (m == 0) tr("любой длины", "any length") else tr("от $m мин", "$m+ min"), s.goalMin == m) { set { it.copy(goalMin = m) } } }
+                        }
+                    }
+                }
                 Setting(Icons.TARGET, C.gold, tr("Цель на год", "Year goal"), tr("Видна в «Летописи» за год – с прогнозом", "Shown in the year stats, with a forecast")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(0, 50, 100, 150, 200).forEach { n -> Chip(if (n == 0) tr("нет", "none") else "$n", s.yearGoal == n) { set { it.copy(yearGoal = n) } } } } }
+                Setting(Icons.SUN, C.gold, tr("Не гасить экран на тренировке", "Keep the screen on in a workout"),
+                    tr("Пока идёт тренировка, экран не гаснет – следующий подход всегда перед глазами", "While a workout is going the screen stays on – the next set is always in sight")) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Chip(tr("да", "yes"), s.awake) { set { it.copy(awake = true) } }; Chip(tr("нет", "no"), !s.awake) { set { it.copy(awake = false) } } } }
                 Setting(Icons.TIMER, C.acc, tr("Отдых между подходами", "Rest between sets"),
                     if (s.rest > 0) tr("Таймер запускается, когда отмечаете подход", "Starts when you tick a set") else tr("Таймер выключен: подходы просто отмечаются", "The timer is off: sets are just ticked")) {
                     Column {

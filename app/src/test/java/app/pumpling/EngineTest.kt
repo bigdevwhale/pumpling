@@ -98,12 +98,32 @@ class EngineTest {
         assertEquals(2, Weeks(days, 3, emptySet()).best)
     }
 
+    @Test fun goalCountsOnlyThePlacesAndLengthChosen() {
+        // #39, #16: two gym workouts a week; the walk and the short stretch at home don't count
+        val mon = weekStart(today()); val ms = mon * 86_400_000L + 10 * 3_600_000L; val h = 3_600_000L
+        val ws = listOf(Workout(1, ms, ms + h, place = "gym"), Workout(2, ms + 86_400_000, ms + 86_400_000 + h / 3, place = "home"),
+            Workout(3, ms + 2 * 86_400_000, ms + 2 * 86_400_000 + h, place = "street"), Workout(4, ms + 3 * 86_400_000, ms + 3 * 86_400_000 + h))
+        val all = Settings(weekGoal = 2)
+        assertEquals(4, app.pumpling.domain.Goal.days(ws, all).size)
+        val gym = all.copy(goalPlaces = setOf("gym"))
+        assertEquals(2, app.pumpling.domain.Goal.days(ws, gym).size)   // the one with no place said is taken for the gym
+        assertEquals(3, app.pumpling.domain.Goal.days(ws, all.copy(goalMin = 30)).size)
+        assertTrue(app.pumpling.domain.Goal.weeks(ws, gym).met(mon))
+    }
+
+    @Test fun groupPlaceCountsForTheClassQuest() {
+        // #41: a workout logged with «Группа» as its place is a group class
+        val wk = app.pumpling.domain.Week(listOf(Workout(id = 1, start = 0, end = 1, place = P.GROUP.code)), emptyList(), emptyList(), emptyList(), 0)
+        assertEquals(1.0, app.pumpling.domain.Quests.byId.getValue("class").progress(wk), 1e-9)
+    }
+
     @Test fun searchFindsSynonyms() {
         val all = Catalog.all()
         assertTrue(all.filter { it.matches("разведение ног") }.any { it.id == "abductor" })
         assertTrue(all.filter { it.matches("гравитрон") }.any { it.id == "assisted_pullup" })
         assertTrue(all.filter { it.matches("ЖИМ лёжа") }.any { it.id == "bench" })
         assertTrue(all.filter { it.matches("жим леж") }.any { it.id == "bench" })
+        assertTrue(all.filter { it.matches("бицепс") }.any { it.id == "db_curl" })
         assertTrue(all.size >= 270)
     }
 

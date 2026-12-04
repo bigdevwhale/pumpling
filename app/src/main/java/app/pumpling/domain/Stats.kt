@@ -113,7 +113,7 @@ class Stats(allWorkouts: List<Workout>, allSets: List<WSet>, val bodies: List<Bo
     val partOfDay: List<Pair<String, Int>> get() { val h = hours
         return listOf(tr("Утро", "Morning") to (5..11).sumOf { h[it] }, tr("День", "Afternoon") to (12..16).sumOf { h[it] },
             tr("Вечер", "Evening") to (17..21).sumOf { h[it] }, tr("Ночь", "Night") to ((22..23) + (0..4)).sumOf { h[it] }) }
-    val weeks = Weeks(finished.map { dayOf(it.start) }.toSet(), s.weekGoal, s.sickDays)
+    val weeks = Goal.weeks(finished, s)
 
     /** Values per bucket across the span: weeks for a month or quarter, months for a year, days for a week. */
     fun buckets(f: (List<Workout>, List<WSet>) -> Double): List<Pair<String, Double>> {

@@ -81,8 +81,11 @@ fun PickerPage(forRoutine: Boolean, d: Data, nav: Nav, into: Long = 0, replace: 
     val used = remember(d.doneSets) { d.doneSets.groupingBy { it.exId }.eachCount() }
     val recent = remember(d.doneSets) { d.doneSets.sortedByDescending { it.doneAt }.map { it.exId }.distinct().take(8) }
     val all = Catalog.all()
-    val list = all.filter { e -> e.matches(q) &&
+    val chosen = all.filter { e -> e.matches(q) &&
         (cat < 0 || e.cat == Cat.entries[cat]) && (eq < 0 || (if (eq < Equip.entries.size) e.equip == Equip.entries[eq] && e.gear.isEmpty() else e.gear == d.s.gear.getOrNull(eq - Equip.entries.size))) }
+    // a search that finds nothing under the chips looks everywhere (#38: «бицепс» with «Ноги» still on)
+    val wide = q.isNotBlank() && chosen.isEmpty() && (cat >= 0 || eq >= 0)
+    val list = (if (wide) all.filter { it.matches(q) } else chosen)
         .sortedWith(compareByDescending<app.pumpling.domain.Ex> { if (q.isBlank() && cat < 0 && eq < 0) (if (it.id in recent) 1000 - recent.indexOf(it.id) else 0) else 0 }.thenByDescending { used[it.id] ?: 0 })
     val swapping = replace >= 0
     Page(if (swapping) tr("Заменить на…", "Replace with…") else tr("Упражнения", "Exercises"), { nav.pop() }, scroll = false, action = {
@@ -91,6 +94,10 @@ fun PickerPage(forRoutine: Boolean, d: Data, nav: Nav, into: Long = 0, replace: 
         ChipRow(listOf(tr("Все", "All")) + Cat.entries.map { it.label }, cat + 1, Modifier.padding(top = 8.dp)) { cat = it - 1 }
         ChipRow(listOf(tr("Любой инвентарь", "Any equipment")) + Equip.entries.map { it.label } + d.s.gear, eq + 1, Modifier.padding(top = 6.dp)) { eq = it - 1 }
         LazyColumn(Modifier.weight(1f).padding(top = 6.dp)) {
+            if (wide && list.isNotEmpty()) item {
+                Text(tr("В выбранном разделе такого нет – вот что нашлось во всех", "Nothing like it in the section chosen – here is what all of them have"),
+                    style = T.small, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.card2).clickable { cat = -1; eq = -1 }.padding(10.dp))
+            }
             if (list.isEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(tr("Такого упражнения в каталоге нет", "No such exercise in the catalogue"), style = T.body)

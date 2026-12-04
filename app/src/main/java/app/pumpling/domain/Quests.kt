@@ -70,7 +70,7 @@ object Quests {
             w.work.filter { Catalog.of(it.exId).kind == Kind.CARDIO }.sumOf { it.secs } / 60.0 },
         Quest("km10", "10 километров за неделю", "10 kilometres this week", 30, 10.0) { w -> w.work.sumOf { it.meters } / 1000 },
         Quest("superset", "Сделать суперсет", "Do a superset", 15, 1.0) { w -> if (w.work.any { it.superset > 0 }) 1.0 else 0.0 },
-        Quest("class", "Сходить на групповое занятие", "Go to a group class", 15, 1.0) { w -> w.workouts.count { it.classOf.isNotEmpty() }.toDouble() },
+        Quest("class", "Сходить на групповое занятие", "Go to a group class", 15, 1.0) { w -> w.workouts.count { it.classOf.isNotEmpty() || it.place == Place.GROUP.code }.toDouble() },   // «Группа» as the place counts too (#41)
         Quest("sets40", "40 рабочих подходов за неделю", "40 working sets this week", 25, 40.0) { w -> w.work.count { it.side != 2 }.toDouble() },
         Quest("pullups", "30 подтягиваний за неделю", "30 pull-ups this week", 20, 30.0) { w -> w.work.filter { it.exId in Tally.PULLUPS }.sumOf { it.reps }.toDouble() },
         Quest("weekend", "Тренировка в выходной", "A workout at the weekend", 15, 1.0) { w ->

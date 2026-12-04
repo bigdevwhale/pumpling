@@ -51,6 +51,9 @@ data class Settings(
     val placeTimes: Boolean = true,             // time by place under the time trained (#26); off for those it presses on
     val planned: List<String> = emptyList(),    // workouts to do again on a day (#31): «epochDay:workoutId», by day
     val room: String = "gym",                   // where the team lives between workouts: gym · home · street (Place.code)
+    val goalPlaces: Set<String> = emptySet(),   // only workouts in these places go to the week's goal (#39); empty = all
+    val goalMin: Int = 0,                       // …and only those this many minutes or longer (#16); 0 = any
+    val awake: Boolean = true,                  // the screen stays on during a workout (#40)
 ) {
     /** The plans as (day, workout id), from today on. */
     fun plans(from: Long): List<Pair<Long, Long>> = planned.mapNotNull { p -> p.split(':').takeIf { it.size == 2 }?.let { (d, w) -> d.toLongOrNull()?.let { dd -> w.toLongOrNull()?.let { dd to it } } } }
@@ -65,6 +68,7 @@ data class Settings(
         put("town", town); if (!lat.isNaN()) { put("lat", lat); put("lon", lon) }; put("guessed", guessed); put("outside", outside); put("gear", JSONArray(gear)); put("goals", JSONArray(goals.toList())); put("checkIn", checkIn)
         put("weather", weather); put("remindDays", JSONArray(remindDays.toList())); put("remindAt", remindAt); put("health", health); put("achieved", JSONArray(achieved.toList()))
         put("restOver", restOver); put("placeTimes", placeTimes); put("planned", JSONArray(planned)); put("room", room)
+        put("goalPlaces", JSONArray(goalPlaces.toList())); put("goalMin", goalMin); put("awake", awake)
     }
 
     companion object {
@@ -79,7 +83,8 @@ data class Settings(
                 j.optString("town"), j.optDouble("lat", Double.NaN), j.optDouble("lon", Double.NaN), j.optBoolean("guessed"), j.optString("outside"), list("gear"), set("goals"), j.optInt("checkIn"),
                 j.optBoolean("weather", true), (j.optJSONArray("remindDays")?.let { a -> (0 until a.length()).map { a.getInt(it) } } ?: emptyList()).toSet(),
                 j.optInt("remindAt", 18 * 60), j.optBoolean("health"), set("achieved"),
-                j.optBoolean("restOver"), j.optBoolean("placeTimes", true), list("planned"), j.optString("room", "gym"))
+                j.optBoolean("restOver"), j.optBoolean("placeTimes", true), list("planned"), j.optString("room", "gym"),
+                set("goalPlaces"), j.optInt("goalMin"), j.optBoolean("awake", true))
         }
     }
 }

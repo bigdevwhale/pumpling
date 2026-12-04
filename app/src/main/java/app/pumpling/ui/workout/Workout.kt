@@ -1,5 +1,10 @@
 package app.pumpling.ui.workout
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import app.pumpling.domain.fmt1
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.ColumnScope
@@ -92,6 +97,11 @@ fun WorkoutScreen(d: Data, nav: Nav, editId: Long = 0) {
     fun leave() { if (edit && w != null) c.write { saveEdit(w.id, w.title, w.note, w.feel, w.start, w.end) }; nav.pop() }
     BackHandler { leave() }
     if (w == null) { LaunchedEffect(Unit) { delay(600); if (edit || c.dao.liveNow() == null) nav.pop() }; Box(Modifier.fillMaxSize().background(C.bg)); return }
+    // the screen stays on while a workout is going (#40): the next set is always in sight
+    if (!edit && d.s.awake) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
+    }
     val sets = d.setsBy[w.id].orEmpty()
     val blocks = sets.groupBy { it.block }.toSortedMap()
     // supersets: exercises next to each other that share a group number
@@ -106,6 +116,7 @@ fun WorkoutScreen(d: Data, nav: Nav, editId: Long = 0) {
     var menu by remember { mutableStateOf<Int?>(null) }
     var setMenu by remember { mutableStateOf<WSet?>(null) }
     var cancel by remember { mutableStateOf(false) }
+    var muscle by remember { mutableStateOf<app.pumpling.domain.Muscle?>(null) }
     // A group class shows a timer; «also log exercises» opens the usual list.
     val isClass = w.classOf.isNotEmpty() && !edit
     var listing by remember(w.id) { mutableStateOf(false) }
@@ -149,6 +160,8 @@ fun WorkoutScreen(d: Data, nav: Nav, editId: Long = 0) {
                 Block(w.id, b, ex, list, last[ex.id].orEmpty(), bests[ex.id], d, live = !edit, doneAt = if (edit) w.end else 0L,
                     sup = Supersets.inSet(groups, at), tied = Supersets.linked(groups, at), onMenu = { menu = b }, onSet = { setMenu = it }, onInfo = { nav.push(Screen.Exercise(ex.id)) })
             }
+            // the muscles worked so far, and a tap on one for what else trains it (#38)
+            if (blocks.isNotEmpty()) item { MusclesToday(sets, d) { muscle = it } }
             item {
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Btn(tr("+ Упражнение", "+ Exercise"), Modifier.weight(1f)) { nav.push(Screen.Picker(into = if (edit) w.id else 0)) }
@@ -200,6 +213,7 @@ fun WorkoutScreen(d: Data, nav: Nav, editId: Long = 0) {
         }
     }
     plateCalc?.let { kg -> PlatePopup(kg, d) { plateCalc = null } }
+    muscle?.let { m -> MuscleSheet(m, sets, d, onAdd = { id -> c.write { addExercise(w.id, id) }; muscle = null }) { muscle = null } }
     setMenu?.let { s0 -> val s = sets.firstOrNull { it.id == s0.id } ?: run { setMenu = null; return@let }
         Sheet({ setMenu = null }) {
             Text(tr("Подход", "Set") + " · " + Catalog.of(s.exId).name, style = T.h2)
@@ -552,6 +566,66 @@ private fun TeamStrip(d: Data, sets: List<WSet>) {
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
             Text(if (done.isEmpty()) tr("Команда разминается", "The team is warming up") else tr("Команда тренируется вместе с вами", "The team trains with you"), style = T.smallB)
             Text(tr("Подходов: ${done.count { !it.warmup }} · упражнений: ${done.map { it.exId }.distinct().size}", "Sets: ${done.count { !it.warmup }} · exercises: ${done.map { it.exId }.distinct().size}"), style = T.tiny)
+        }
+    }
+}
+
+/** Working sets per muscle in [sets]: a whole set for a main muscle, half for a helping one. */
+private fun muscleSets(sets: List<WSet>): Map<app.pumpling.domain.Muscle, Double> {
+    val m = HashMap<app.pumpling.domain.Muscle, Double>()
+    sets.filter { it.done && !it.warmup && it.side != 2 }.forEach { x -> val ex = Catalog.of(x.exId)
+        ex.primary.forEach { m[it] = (m[it] ?: 0.0) + 1 }; ex.secondary.forEach { m[it] = (m[it] ?: 0.0) + .5 } }
+    return m
+}
+
+/**
+ * The muscles worked in this workout on the body figure, brighter the more sets (#38). A tap on a muscle asks what
+ * else would finish it off. Folded, it is one line of the muscles worked most.
+ */
+@Composable
+private fun MusclesToday(sets: List<WSet>, d: Data, onMuscle: (app.pumpling.domain.Muscle) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(true) }
+    val m = muscleSets(sets)
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp).clip(RoundedCornerShape(18.dp)).background(C.card).padding(14.dp)) {
+        Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Мышцы за тренировку", "Muscles this workout"), style = T.bodyB)
+                Text(if (m.isEmpty()) tr("Отметьте подход – мышцы загорятся", "Tick a set and the muscles light up")
+                    else tr("Подходов: ", "Sets: ") + m.entries.sortedByDescending { it.value }.take(4).joinToString(", ") { "${it.key.label.lowercase()} ${fmt1(it.value)}" }, style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(if (open) Icons.UP else Icons.DOWN, C.mute, 20.dp)
+        }
+        if (open) {
+            app.pumpling.ui.components.BodyMap(m.mapValues { (it.value / 6).coerceAtMost(1.0) }, Modifier.fillMaxWidth().padding(top = 10.dp), h = 190.dp, onTap = onMuscle)
+            Text(tr("Нажмите на мышцу – подскажем, чем её добить", "Tap a muscle for what else trains it"), style = T.tiny, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        }
+    }
+}
+
+/** What else trains muscle [m]: exercises with it as the main one, the ones you do most first; a tap adds one. */
+@Composable
+private fun MuscleSheet(m: app.pumpling.domain.Muscle, sets: List<WSet>, d: Data, onAdd: (String) -> Unit, onClose: () -> Unit) {
+    val used = remember(d.doneSets) { d.doneSets.groupingBy { it.exId }.eachCount() }
+    val here = sets.map { it.exId }.toSet()
+    val list = remember(m, used) { Catalog.all().filter { m in it.primary && it.id !in here }.sortedByDescending { used[it.id] ?: 0 }.take(14) }
+    val n = muscleSets(sets)[m] ?: 0.0
+    Sheet(onClose) {
+        Text(m.label, style = T.h2)
+        val did = if (n % 1.0 == 0.0) app.pumpling.domain.count(n.toInt(), "подход", "подхода", "подходов", "set", "sets") else tr("${fmt1(n)} подхода", "${fmt1(n)} sets")
+        Text(if (n > 0) tr("Сегодня – $did. Чем ещё можно добить:", "$did today. What else trains it:") else tr("Сегодня подходов ещё не было. Чем можно поработать:", "Not yet today. What trains it:"),
+            style = T.small, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
+        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+            list.forEach { e ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onAdd(e.id) }.padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    app.pumpling.ui.art.ExThumb(e, 46.dp)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(e.name, style = T.bodyB)
+                        Text(e.equipLabel + (used[e.id]?.let { tr(" · вы делали $it подх.", " · you did $it sets") } ?: ""), style = T.small, maxLines = 1)
+                    }
+                    Text(tr("Добавить", "Add"), style = T.smallB.copy(color = C.acc))
+                }
+            }
         }
     }
 }

@@ -38,7 +38,7 @@ class Tally(val workouts: List<Workout>, val sets: List<WSet>, val s: Settings) 
     fun slowRestWorkouts(): Int = perW.count { (_, l) ->
         val t = l.filter { it.doneAt > 0 }.sortedBy { it.doneAt }.zipWithNext { a, b -> (b.doneAt - a.doneAt) / 1000 }.filter { it in 20..900 }
         t.size >= 4 && t.average() >= 150 }
-    val weeks = Weeks(days, s.weekGoal, s.sickDays)
+    val weeks = Goal.weeks(workouts, s)
 
     fun tonnageOf(x: WSet): Double = Tonnage.of(x, bw)
     fun workoutOf(x: WSet) = byW[x.workoutId]
@@ -47,6 +47,21 @@ class Tally(val workouts: List<Workout>, val sets: List<WSet>, val s: Settings) 
 }
 
 /** Weeks and the weekly goal: which weeks met it, the streak now and the best one. */
+/**
+ * Which workouts go to the week's goal: all of them, or only those in the places chosen and long enough – two
+ * workouts in the gym a week, with the walks and the stretching at home not counted (#39, #16). A workout with no
+ * place said is taken for the gym, as the place picker has it.
+ */
+object Goal {
+    fun counts(w: Workout, s: Settings): Boolean =
+        (s.goalPlaces.isEmpty() || w.place.ifEmpty { Place.GYM.code } in s.goalPlaces) && w.end - w.start >= s.goalMin * 60_000L
+    /** The days with a workout that counts. */
+    fun days(ws: List<Workout>, s: Settings): Set<Long> = ws.filter { counts(it, s) }.map { dayOf(it.start) }.toSet()
+    fun weeks(ws: List<Workout>, s: Settings) = Weeks(days(ws, s), s.weekGoal, s.sickDays)
+    /** Is the goal narrowed at all? */
+    fun narrowed(s: Settings) = s.goalPlaces.isNotEmpty() || s.goalMin > 0
+}
+
 class Weeks(days: Set<Long>, val goal: Int, sick: Set<Long>) {
     val count: Map<Long, Int> = days.groupingBy { weekStart(it) }.eachCount()
     private val sickWeeks = sick.map { weekStart(it) }.toSet()
@@ -92,7 +107,7 @@ object Engine {
         val lastDay = before.maxOfOrNull { dayOf(it.start) }
         val gap = if (lastDay == null) 0L else dayOf(w.start) - lastDay
         val distinct = work.map { it.exId }.distinct().size
-        val weeks = Weeks(before.map { dayOf(it.start) }.toSet(), s.weekGoal, s.sickDays)
+        val weeks = Goal.weeks(before, s)
         val bonus = ArrayList<String>()
         var teamExtra = 0.0
         if ("squirrel" in species && distinct >= 5) { teamExtra += .3; bonus += tr("Белка: ${distinct} упражнений, ×1,3", "Squirrel: $distinct exercises, ×1.3") }

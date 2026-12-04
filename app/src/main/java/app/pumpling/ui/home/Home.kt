@@ -124,7 +124,8 @@ private fun StatusCard(d: Data, nav: Nav) {
     val p = d.leader
     val mon = weekStart(today())
     val days = d.finished.map { dayOf(it.start) }.toSet()
-    val weeks = Weeks(days, d.s.weekGoal, d.s.sickDays)
+    val counted = app.pumpling.domain.Goal.days(d.finished, d.s)
+    val weeks = app.pumpling.domain.Goal.weeks(d.finished, d.s)
     val n = weeks.count[mon] ?: 0
     Column(Modifier.fillMaxWidth().card(20.dp).clickable { if (p != null) nav.push(Screen.PetInfo(p.id)) else nav.tab = 2 }.padding(16.dp)) {
         if (p == null) Text(tr("Возьмите питомца в команду на вкладке «Питомцы»", "Put a pet on the team in the Pets tab"), style = T.body)
@@ -155,10 +156,11 @@ private fun StatusCard(d: Data, nav: Nav) {
                 Text(" " + count(weeks.streak, "неделя", "недели", "недель", "week", "weeks") + tr(" подряд", " in a row"), style = T.smallB) }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            (0..6).forEach { i -> val day = mon + i; val on = day in days
+            // a workout that doesn't go to the goal (another place, too short) is a pale day without a tick (#39)
+            (0..6).forEach { i -> val day = mon + i; val on = day in counted; val other = !on && day in days
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(30.dp).clip(CircleShape).background(if (on) C.ok else if (day in d.s.sickDays) C.goldSoft else C.card2), contentAlignment = Alignment.Center) {
-                        if (on) Icon(Icons.CHECK, Color.White, 16.dp) else if (day == today()) Dot(C.acc, 7.dp) }
+                    Box(Modifier.size(30.dp).clip(CircleShape).background(if (on) C.ok else if (other) C.ok.copy(alpha = .3f) else if (day in d.s.sickDays) C.goldSoft else C.card2), contentAlignment = Alignment.Center) {
+                        if (on) Icon(Icons.CHECK, Color.White, 16.dp) else if (other) Dot(C.ok, 6.dp) else if (day == today()) Dot(C.acc, 7.dp) }
                     Text(app.pumpling.domain.dayShort(i), style = T.tiny, modifier = Modifier.padding(top = 2.dp))
                 }
             }

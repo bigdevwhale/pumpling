@@ -137,7 +137,7 @@ private fun History(d: Data, nav: Nav) {
         byWeek.forEach { (mon, ws) ->
             item(key = "w$mon") {
                 val work = ws.flatMap { w -> d.setsBy[w.id].orEmpty().filter { it.done && !it.warmup } }
-                val days = ws.map { dayOf(it.start) }.toSet(); val met = days.size >= d.s.weekGoal
+                val met = app.pumpling.domain.Goal.days(ws, d.s).size >= d.s.weekGoal
                 val open = narrowed || mon in opened
                 Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
                     .clickable(enabled = !narrowed) { opened = if (mon in opened) opened - mon else opened + mon }.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
@@ -174,7 +174,7 @@ private fun History(d: Data, nav: Nav) {
 private fun Glance(d: Data) {
     val t = today(); val m0 = java.time.LocalDate.ofEpochDay(t).withDayOfMonth(1).toEpochDay()
     val month = d.finished.filter { dayOf(it.start) >= m0 }
-    val weeks = remember(d.finished, d.s) { app.pumpling.domain.Weeks(d.finished.map { dayOf(it.start) }.toSet(), d.s.weekGoal, d.s.sickDays) }
+    val weeks = remember(d.finished, d.s) { app.pumpling.domain.Goal.weeks(d.finished, d.s) }
     Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(Triple(Icons.CAL, C.acc, "${month.size}" to tr("тренировок\nв этом месяце", "workouts\nthis month")),
             Triple(Icons.CLOCK, C.ok, app.pumpling.domain.span(month.sumOf { it.end - it.start }) to tr("на тренировках\nза месяц", "training\nthis month")),
@@ -203,7 +203,8 @@ private fun ThisWeek(d: Data, st: Stats) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(C.ok, Color(0xFF1F5F7A)))).padding(18.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(tr("Эта неделя", "This week"), style = T.h3.copy(color = Color.White), modifier = Modifier.weight(1f))
-            Text(tr("${ws.size} из ${d.s.weekGoal}", "${ws.size} of ${d.s.weekGoal}"), style = T.h2.copy(color = Color.White))
+            val n = app.pumpling.domain.Goal.days(ws, d.s).size
+            Text(tr("$n из ${d.s.weekGoal}", "$n of ${d.s.weekGoal}"), style = T.h2.copy(color = Color.White))
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             (0..6).forEach { i -> val on = mon + i in days

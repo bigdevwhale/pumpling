@@ -6,6 +6,23 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.15.0] - 2026-12-04
+
+### Added
+- **What counts towards the week's goal (#39, #16):** Settings → Training → "What counts": only workouts in the places chosen (home, gym, outside, class) and of a length (20, 30, 45 or 60 minutes or more). The others still feed the pets but don't move the goal or the streak; on the home screen their days are pale, without a tick.
+- **Muscles in the workout (#38):** a body figure under the exercises lights up the muscles worked so far. Tap a muscle to see what else trains it and add an exercise from there.
+- **The screen stays on during a workout (#40):** on by default; Settings → Training turns it off.
+
+### Fixed
+- **"Go to a group class" counts a workout logged at «Class» (#41):** before, only a workout started as a class counted.
+- **A search finds what's hidden by the chips:** if the section or equipment chosen has nothing for the words typed, the list shows what all exercises have.
+
+<!-- tg
+Pumpling 1.15.0: в настройках можно выбрать, какие тренировки идут в цель недели, – например, только зал от 45 минут. Остальные по-прежнему кормят питомцев.
+На экране тренировки – человечек с проработанными мышцами: нажмите на мышцу, и он подскажет, чем её добить.
+Экран больше не гаснет во время тренировки, а задание «Сходить на групповое занятие» засчитывает тренировки с местом «Группа».
+-->
+
 ## [1.14.1] - 2026-11-29
 
 ### Fixed
