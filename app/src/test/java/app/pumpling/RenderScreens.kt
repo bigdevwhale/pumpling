@@ -95,7 +95,7 @@ class RenderScreens {
         // every card at full size, feed and story
         val data = runBlocking { app.pumpling.ui.Data(c.settings.now(), c.dao.workoutList(), c.dao.setList(), c.dao.petList(), c.dao.bodyList(), c.dao.routineList(), c.dao.ownExList()) }
         val rec = data.doneSets.last { it.pr.isNotEmpty() }
-        val reqs = listOf(ShareReq(CardKind.WORKOUT, last.id), ShareReq(CardKind.RECORD, rec.id), ShareReq(CardKind.WEEK), ShareReq(CardKind.MONTH), ShareReq(CardKind.YEAR),
+        val reqs = listOf(ShareReq(CardKind.WORKOUT, last.id), ShareReq(CardKind.RECORD, rec.id), ShareReq(CardKind.WEEK), ShareReq(CardKind.PERIOD, span = app.pumpling.domain.Span.of(app.pumpling.domain.Span.WEEK, 1)), ShareReq(CardKind.MONTH), ShareReq(CardKind.YEAR),
             ShareReq(CardKind.PET, pets.first().id), ShareReq(CardKind.GYM), ShareReq(CardKind.BESTIARY), ShareReq(CardKind.EXERCISE, ex = "squat"),
             ShareReq(CardKind.MUSCLES), ShareReq(CardKind.RECORDS, span = app.pumpling.domain.Span.of(app.pumpling.domain.Span.QUARTER)), ShareReq(CardKind.PERIOD, span = app.pumpling.domain.Span.of(app.pumpling.domain.Span.QUARTER)),
             ShareReq(CardKind.CARDIO, span = app.pumpling.domain.Span.of(app.pumpling.domain.Span.QUARTER)), ShareReq(CardKind.LIFTS, span = app.pumpling.domain.Span.of(app.pumpling.domain.Span.QUARTER)))

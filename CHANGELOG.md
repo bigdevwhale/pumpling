@@ -6,6 +6,27 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.16.0] - 2026-12-08
+
+### Added
+- **The week card in colours (#47):** each training day is coloured by its load – strength, cardio, stretching – a mixed day in shares, with a legend below.
+- **One-sided exercises start split (#43):** 17 one-arm and one-leg exercises (one-arm row, Bulgarian split squat, pigeon pose…) come with left and right sets the first time.
+
+### Changed
+- **Pilates counts as strength (#44):** it is core work now, not stretching.
+- **A workout logged afterwards takes its length from the exercises (#42):** a «Run 30 min» makes the workout 30 minutes without typing it twice.
+- **«Stretching» split into left and right (#46)** offers a timed pose in seconds instead: hamstring stretch or pigeon pose.
+
+### Fixed
+- **See-through pets (#45):** purple things were cut out with the background – the lynx's, owl's and hummingbird's headbands, the owl's dumbbells, the lynx's mat, the whole octopus and its exercise pictures, the yoga mat and kettlebells in the gym.
+
+<!-- tg
+Pumpling 1.16.0
+Пропавшее фиолетовое вернулось: повязки рыси, совы и колибри, гантели совы и весь осьминог больше не прозрачные.
+Пилатес считается силовой, упражнения на одну руку или ногу сразу делятся на левую и правую.
+Карточка недели раскрашивает дни по виду нагрузки, а длительность тренировки задним числом берётся из упражнений.
+-->
+
 ## [1.15.0] - 2026-12-04
 
 ### Added

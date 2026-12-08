@@ -1,5 +1,6 @@
 package app.pumpling
 
+import app.pumpling.domain.ONE_SIDED
 import app.pumpling.domain.Place
 import android.app.Application
 import android.content.Context
@@ -98,7 +99,7 @@ class AppContainer(context: Context) {
             val last = lastSets()
             val sets = Plan.parse(routine.items).flatMapIndexed { b, p ->
                 val prev = last[p.exId].orEmpty().filter { !it.warmup }
-                if (prev.any { it.side != 0 }) {
+                if (prev.any { it.side != 0 } || prev.isEmpty() && p.exId in ONE_SIDED) {
                     // done left and right last time: each planned set is a pair again
                     val l = prev.filter { it.side != 2 }; val r = prev.filter { it.side == 2 }
                     (0 until p.sets).flatMap { i -> listOf(1 to (l.getOrNull(i) ?: l.lastOrNull()), 2 to (r.getOrNull(i) ?: r.lastOrNull() ?: l.lastOrNull())).mapIndexed { k, (side, pv) ->
@@ -161,6 +162,11 @@ class AppContainer(context: Context) {
         val prev = lastSets()[exId].orEmpty().filter { !it.warmup }
         val ex = Catalog.of(exId)
         val n = if (prev.isNotEmpty()) prev.size.coerceAtMost(if (prev.any { it.side != 0 }) 12 else 6) else if (ex.kind.timed && ex.kind != Kind.HOLD) 1 else 3
+        // never done yet and one-sided: left and right from the start (#43)
+        if (prev.isEmpty() && exId in ONE_SIDED) {
+            dao.insertSets((0 until n * 2).map { i -> WSet(workoutId = workoutId, exId = exId, block = block, idx = i, side = 1 + i % 2, superset = superset) })
+            return
+        }
         dao.insertSets((0 until n).map { i -> val p = prev.getOrNull(i)
             WSet(workoutId = workoutId, exId = exId, block = block, idx = i, weight = p?.weight ?: 0.0, reps = p?.reps ?: 0, secs = p?.secs ?: 0, meters = p?.meters ?: 0.0, side = p?.side ?: 0, superset = superset) })
     }

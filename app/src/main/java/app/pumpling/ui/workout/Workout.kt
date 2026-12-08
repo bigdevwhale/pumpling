@@ -322,6 +322,16 @@ private fun Block(wid: Long, b: Int, ex: Ex, list: List<WSet>, last: List<WSet>,
                     else -> tr("Время удержания в секундах", "Hold time in seconds") } + if (more) "" else tr("  ·  подробнее", "  ·  more"), style = T.tiny.copy(color = C.ink))
             }
         }
+        // a whole-session stretch split into left and right is really a pose: offer the pose, in seconds (#46)
+        if (flex && ex.kind == Kind.MINUTES && list.any { it.side != 0 }) {
+            Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.accSoft).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Text(tr("Поза на каждую сторону пишется в секундах. Заменить на позу:", "A pose on each side is written in seconds. Replace with a pose:"), style = T.tiny.copy(color = C.ink))
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("hamstring_stretch", "pigeon").forEach { id ->
+                        app.pumpling.ui.components.Chip(Catalog.of(id).name, false) { c.write { replaceExercise(wid, b, id, edit = !live) } } }
+                }
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(tr("Подх.", "Set"), style = T.tiny, modifier = Modifier.width(40.dp))
             heads(ex).forEach { Text(it, style = T.tiny, modifier = Modifier.weight(1f), textAlign = TextAlign.Center) }
@@ -448,7 +458,8 @@ private fun FinishSheet(d: Data, nav: Nav, onClose: () -> Unit) {
     var title by remember { mutableStateOf(w.title.ifEmpty { guessTitle(d.setsBy[w.id].orEmpty()) }) }
     var note by remember { mutableStateOf(w.note) }
     var feel by remember { mutableStateOf(0) }
-    var mins by remember { mutableStateOf(60) }
+    // logged afterwards: as long as its timed exercises took, if they have minutes (#42)
+    var mins by remember { mutableStateOf(timedMins(d.setsBy[w.id].orEmpty()).takeIf { it > 0 } ?: 60) }
     val isClass = w.classOf.isNotEmpty()
     var place by remember { mutableStateOf(w.place) }
     var kcal by remember { mutableStateOf(if (w.kcal > 0) "${w.kcal}" else "") }
@@ -510,7 +521,7 @@ private fun EditSheet(w: app.pumpling.data.Workout, d: Data, nav: Nav, onClose: 
     val t0 = java.time.Instant.ofEpochMilli(w.start).atZone(zone)
     var day by remember { mutableLongStateOf(t0.toLocalDate().toEpochDay()) }
     var mins0 by remember { mutableStateOf(t0.hour * 60 + t0.minute) }
-    var mins by remember { mutableStateOf(maxOf(1L, (w.end - w.start) / 60_000).toInt()) }
+    var mins by remember { mutableStateOf(timedMins(d.setsBy[w.id].orEmpty()).takeIf { w.manual && it > 0 } ?: maxOf(1L, (w.end - w.start) / 60_000).toInt()) }
     var place by remember { mutableStateOf(w.place) }
     var kcal by remember { mutableStateOf(if (w.kcal > 0) "${w.kcal}" else "") }
     Sheet(onClose) {
@@ -544,6 +555,10 @@ private fun EditSheet(w: app.pumpling.data.Workout, d: Data, nav: Nav, onClose: 
         }
     }
 }
+
+/** Minutes of the timed exercises (a run, a class, holds) in [sets]: what a workout logged afterwards lasted (#42). */
+internal fun timedMins(sets: List<WSet>): Int =
+    ((sets.filter { !it.warmup && Catalog.of(it.exId).kind.timed }.sumOf { it.secs } + 30) / 60).coerceAtMost(720)
 
 private fun guessTitle(sets: List<WSet>): String {
     val cats = sets.filter { it.done }.groupingBy { Catalog.of(it.exId).cat }.eachCount()

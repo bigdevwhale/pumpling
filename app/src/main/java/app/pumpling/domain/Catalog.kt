@@ -46,6 +46,10 @@ enum class Kind(val code: Char) {
 }
 
 /** What a pet likes: the family an exercise belongs to. */
+/** Done one arm or one leg at a time: their sets start split into left and right (#43). */
+val ONE_SIDED = setOf("db_row", "bulgarian", "pistol", "side_plank", "single_leg_rdl", "single_leg_press", "glute_kickback", "glute_machine",
+    "single_leg_bridge", "single_calf", "tri_kickback", "concentration_curl", "suitcase_carry", "pigeon", "hamstring_stretch", "worlds_greatest", "single_leg_stand")
+
 enum class Cat(val id: String, val ru: String, val en: String, val color: Long) {
     LEGS("legs", "Ноги", "Legs", 0xFFE0703C), PUSH("push", "Жимы", "Push", 0xFFD2484E), PULL("pull", "Тяги", "Pull", 0xFF6B5BD2),
     CORE("core", "Кор", "Core", 0xFF3E9C6A), CARDIO("cardio", "Кардио", "Cardio", 0xFF2F8FD0), FLEX("flex", "Гибкость", "Flexibility", 0xFFB461C7),

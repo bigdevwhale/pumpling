@@ -287,9 +287,24 @@ class Painter(private val ctx: Context, private val d: Data, private val look: L
         var y = top + 180
         if (sp.kind == Span.WEEK) {
             val days = st.workouts.map { dayOf(it.start) }.toSet(); val mon = weekStart(sp.from); val cell = (W - 120f) / 7
-            (0..6).forEach { i -> val x = 60f + i * cell + cell / 2; val on = mon + i in days
-                c.drawCircle(x, y + 70, cell * .36f, p(if (on) accent else panel)); if (on) c.t("✓", x, y + 88, 50f, bold, inkOnAccent, Paint.Align.CENTER)
+            // each day in the colours of its load: strength, cardio, stretching – a mixed day in shares (#47)
+            val load = HashMap<Long, MutableMap<Load, Int>>()
+            for (w in st.workouts) for (s in d.setsBy[w.id].orEmpty()) if (s.done && !s.warmup) {
+                val m = load.getOrPut(dayOf(w.start)) { HashMap() }; val k = Load.of(Catalog.of(s.exId).cat); m[k] = (m[k] ?: 0) + 1 }
+            (0..6).forEach { i -> val x = 60f + i * cell + cell / 2; val on = mon + i in days; val r = cell * .36f
+                val parts = load[mon + i].orEmpty().entries.sortedBy { it.key.ordinal }
+                if (on && parts.isNotEmpty()) {
+                    val total = parts.sumOf { it.value }.toFloat(); var a0 = -90f
+                    for ((k, n) in parts) { val sweep = 360f * n / total; c.drawArc(RectF(x - r, y + 70 - r, x + r, y + 70 + r), a0, sweep, true, p(k.color)); a0 += sweep }
+                } else c.drawCircle(x, y + 70, r, p(if (on) accent else panel))
+                if (on) c.t("✓", x, y + 88, 50f, bold, 0xFFFFFFFF.toInt(), Paint.Align.CENTER)
                 c.t(dayShort(i), x, y + 160, 28f, reg, sub, Paint.Align.CENTER) }
+            val used = load.values.flatMap { it.keys }.toSet().sortedBy { it.ordinal }
+            if (used.size > 1) {
+                var lx = 60f
+                for (k in used) { c.drawCircle(lx + 12, y + 205, 12f, p(k.color)); c.t(k.label, lx + 34, y + 215, 28f, reg, sub); lx += 60f + p().apply { textSize = 28f; typeface = reg }.measureText(k.label) }
+                y += 50
+            }
             y += 200
         } else if (sp.kind == Span.MONTH) {
             val dd = LocalDate.ofEpochDay(sp.from); val cell = (W - 120f) / 7; val first = dd.dayOfWeek.value - 1; val active = st.workouts.map { dayOf(it.start) }.toSet()
@@ -491,4 +506,17 @@ object Share {
             put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Pumpling") }
         val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)!!
         ctx.contentResolver.openOutputStream(uri)!!.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }; true }.getOrDefault(false)
+}
+
+/** The kind of load a day of the week card is coloured by (#47). */
+private enum class Load(val color: Int) {
+    STRENGTH(0xFFD2484E.toInt()), CARDIO(0xFF2F8FD0.toInt()), FLEX(0xFFB461C7.toInt());
+    val label get() = when (this) { STRENGTH -> tr("силовая", "strength"); CARDIO -> tr("кардио", "cardio"); FLEX -> tr("растяжка", "stretching") }
+    companion object {
+        fun of(c: app.pumpling.domain.Cat) = when (c) {
+            app.pumpling.domain.Cat.CARDIO, app.pumpling.domain.Cat.HIIT, app.pumpling.domain.Cat.JUMP -> CARDIO
+            app.pumpling.domain.Cat.FLEX, app.pumpling.domain.Cat.BAL -> FLEX
+            else -> STRENGTH
+        }
+    }
 }
