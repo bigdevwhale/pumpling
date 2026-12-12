@@ -36,13 +36,16 @@ import kotlin.math.roundToInt
  * instead (#13): that scene has no bought things and no window sky, and outside darkens at night.
  */
 @Composable
-fun GymScene(team: List<Pet>, items: Set<String>, pose: Pose, modifier: Modifier = Modifier, preview: String? = null, sky: Sky? = null, place: Place = Place.GYM) {
+fun GymScene(team: List<Pet>, items: Set<String>, pose: Pose, modifier: Modifier = Modifier, preview: String? = null, sky: Sky? = null, place: Place = Place.GYM,
+             backdrop: String? = null) {
     val ctx = LocalContext.current
     val tt by androidx.compose.animation.core.rememberInfiniteTransition(label = "sky").animateFloat(0f, 1f,
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing)), label = "t")
     val skyT = if (app.pumpling.BuildConfig.SHOTS) .3f else tt
     val gym = place == Place.GYM
-    val bg = (if (gym) null else Art.get(ctx, "${place.code}_bg")) ?: Art.get(ctx, "gym_bg")
+    // a bought look for the place (#30) has its own window, so the drawn sky stays out of it
+    val bought = backdrop?.let { Art.get(ctx, "scene_$it") }
+    val bg = bought ?: (if (gym) null else Art.get(ctx, "${place.code}_bg")) ?: Art.get(ctx, "gym_bg")
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(1.5f)) {
         val wDp = maxWidth; val hDp = maxHeight
         Canvas(Modifier.fillMaxSize()) {
@@ -56,7 +59,7 @@ fun GymScene(team: List<Pet>, items: Set<String>, pose: Pose, modifier: Modifier
                 if (place == Place.STREET && sky != null && sky.day < 1f) drawRect(Color(0xFF0B1430).copy(alpha = (1f - sky.day) * .5f), size = size)
                 return@Canvas
             }
-            if (sky != null) drawIntoCanvas { drawSky(it.nativeCanvas, android.graphics.RectF(0f, 0f, size.width, size.height), sky, skyT) }
+            if (sky != null && bought == null) drawIntoCanvas { drawSky(it.nativeCanvas, android.graphics.RectF(0f, 0f, size.width, size.height), sky, skyT) }
             val shown = (Shop.all.filter { (it.id in items || it.id == preview) && it.id != "lights" }).sortedBy { if (it.wall) 0 else 1 }
             for (it in shown) {
                 val img = Art.item(ctx, it.id) ?: continue

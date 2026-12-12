@@ -1,5 +1,6 @@
 package app.pumpling
 
+import app.pumpling.domain.Backdrops
 import app.pumpling.domain.ONE_SIDED
 import app.pumpling.domain.Place
 import android.app.Application
@@ -413,6 +414,20 @@ class AppContainer(context: Context) {
         if (s.plates < it.price || id in s.items) return false
         settings.update { st -> st.copy(plates = st.plates - it.price, items = st.items + id) }
         return true
+    }
+
+    /** Buys another look for a place (#30) and puts it up straight away. */
+    suspend fun buyBackdrop(id: String): Boolean {
+        val b = Backdrops.byId[id] ?: return false; val s = settings.now()
+        if (s.plates < b.price || id in s.backdrops) return false
+        settings.update { st -> st.copy(plates = st.plates - b.price, backdrops = st.backdrops + id) }
+        useBackdrop(b.place, id)
+        return true
+    }
+
+    /** Puts up a bought look for [place], or its own one with [id] empty. */
+    suspend fun useBackdrop(place: Place, id: String) = settings.update { st ->
+        st.copy(backdrop = st.backdrop.filter { Backdrops.byId[it]?.place != place } + listOfNotNull(id.takeIf { it in st.backdrops }))
     }
 
     suspend fun saveOwn(e: OwnEx): String {

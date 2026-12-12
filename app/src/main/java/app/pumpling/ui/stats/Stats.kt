@@ -120,9 +120,9 @@ fun StatsScreen(d: Data, nav: Nav) {
             Section(if (Period.kind == Span.MONTH || Period.kind == Span.WEEK) tr("Календарь", "Calendar") else tr("По неделям", "By week"))
             Card {
                 val to = minOf(st.span.to, app.pumpling.domain.today()); val from = if (Period.kind == Span.ALL || st.span.days > 120) maxOf(st.span.from, to - 364) else st.span.from
-                if (Period.kind == Span.MONTH || Period.kind == Span.WEEK) MonthGrid(st, Period.kind) else Heat(st.heat, from, to, places = st.placeOfDay)
-                // the days are in the colour of where they were trained (#24)
-                app.pumpling.ui.components.PlaceLegend(st.placeOfDay.filterKeys { it in from..to }.values.toSet(), Modifier.padding(top = 8.dp))
+                if (Period.kind == Span.MONTH || Period.kind == Span.WEEK) MonthGrid(st, Period.kind, nav) else Heat(st.heat, from, to, places = st.placeOfDay, all = st.placesOfDay)
+                // the days are in the colour of where they were trained (#24), every place of the day counted (#48)
+                app.pumpling.ui.components.PlaceLegend(st.placesOfDay.filterKeys { it in from..to }.values.flatten().toSet(), Modifier.padding(top = 8.dp))
             }
             Section(icon = Icons.DOTS, text = tr("Ещё", "More"))
             Card(pad = 4.dp) {
@@ -412,7 +412,8 @@ private fun RecordsTab(st: Stats, d: Data, nav: Nav) {
 
 /** A month (or a week) as a calendar: a dot for each day, brighter for more sets. */
 @Composable
-private fun MonthGrid(st: Stats, kind: Int) {
+private fun MonthGrid(st: Stats, kind: Int, nav: Nav) {
+    var pick by remember { mutableStateOf<Long?>(null) }
     val first = LocalDate.ofEpochDay(st.span.from); val lead = if (kind == Span.MONTH) first.dayOfWeek.value - 1 else 0
     val n = st.span.days; val mx = (st.heat.filterKeys { it in st.span.from..st.span.to }.values.maxOrNull() ?: 1).coerceAtLeast(1)
     Row(Modifier.fillMaxWidth()) { (0..6).forEach { Text(dayShort(it), style = T.tiny, modifier = Modifier.weight(1f), textAlign = TextAlign.Center) } }
@@ -422,11 +423,28 @@ private fun MonthGrid(st: Stats, kind: Int) {
                 Box(Modifier.weight(1f).padding(2.dp).height(36.dp), contentAlignment = Alignment.Center) {
                     if (i in 0 until n) { val v = st.heat[day] ?: 0; val future = day > app.pumpling.domain.today()
                         val place = st.placeOfDay[day]
-                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(if (v == 0) C.card2 else app.pumpling.ui.components.dayColor(v, mx, place)), contentAlignment = Alignment.Center) {
+                        val more = st.placesOfDay[day].orEmpty()
+                        // a day with workouts opens: one straight away, several as a list (#48)
+                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(if (v == 0) C.card2 else app.pumpling.ui.components.dayColor(v, mx, place))
+                            .clickable(enabled = v > 0) { val ws = st.workoutsOn(day); if (ws.size == 1) nav.push(Screen.WorkoutView(ws[0].id)) else if (ws.size > 1) pick = day },
+                            contentAlignment = Alignment.Center) {
+                            // trained in two places: a stripe of each colour (#48)
+                            if (v > 0 && more.size > 1) Row(Modifier.fillMaxSize()) { more.forEach { p -> Box(Modifier.weight(1f).fillMaxSize().background(app.pumpling.ui.components.dayColor(v, mx, p))) } }
                             Text("${LocalDate.ofEpochDay(day).dayOfMonth}", style = T.smallB.copy(color = if (v > 0 && (place != null || v * 3 / mx >= 2)) Color.White else if (future) C.line else C.mute)) } }
                 }
             }
         }
     }
     Spacer(Modifier.height(4.dp))
+    pick?.let { day ->
+        app.pumpling.ui.components.Popup({ pick = null }) {
+            Text(app.pumpling.domain.fmtDayYear(day), style = T.h2)
+            st.workoutsOn(day).forEach { w ->
+                val p = app.pumpling.domain.Place.of(w.place)
+                Row2(w.title.ifBlank { tr("Тренировка", "Workout") }, listOfNotNull(p?.label, java.time.Instant.ofEpochMilli(w.start).atZone(java.time.ZoneId.systemDefault()).toLocalTime().toString().take(5),
+                    app.pumpling.domain.dur(((w.end - w.start) / 1000).toInt())).joinToString(" · "), null,
+                    lead = { Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(if (p != null) app.pumpling.ui.components.placeColor(p) else C.heat[3])) }) { pick = null; nav.push(Screen.WorkoutView(w.id)) }
+            }
+        }
+    }
 }

@@ -115,6 +115,42 @@ Image: a sprite sheet of 3 pet eggs for a cozy fitness app, in the same set as o
 Layout: 3 columns x 1 row of equal square cells on a flat solid pure magenta (#FF00FF) background. One egg per cell, centered, with clear margin; no text, no grid lines, no nests.
 Each egg is the same size and egg-shaped, with its own pattern and colours that hint at the creature inside, in this order (left to right):
 1 ginger with cream tabby stripes and a pink dot (cat), 2 russet red with a white tip and a green band (fox), 3 black and white with a red band (penguin).""",
+    "scene_loft": """Use your image generation tool to create ONE image. Do nothing else (no file copying).
+
+Image: a background scene for a cozy fitness app: a bright city loft gym, seen from the front, side-on like a 2D game room.
+""" + STYLE + """ Landscape 3:2.
+The room: pale concrete and white brick walls, three tall factory windows with black frames showing a soft blue sky and distant rooftops, light wooden floor with a big grey rubber mat in the middle, hanging industrial lamps. Only small details at the edges: a pipe along the ceiling, a small radiator, a hook with a towel.
+IMPORTANT layout, the same as the other rooms of this game: the back wall fills the top two thirds of the picture and the floor the bottom third (the line where wall meets floor is at about 68% of the height). Keep it mostly EMPTY: no gym machines, no people, no animals, no text, no posters, no letters. The centre of the floor and the wall areas on the left and right must be clear, free space (furniture will be added later).""",
+    "scene_chalet": """Use your image generation tool to create ONE image. Do nothing else (no file copying).
+
+Image: a background scene for a cozy fitness app: a cozy wooden mountain chalet gym, seen from the front, side-on like a 2D game room.
+""" + STYLE + """ Landscape 3:2.
+The room: warm log walls, one wide window in the middle of the back wall with snowy mountain peaks and pine trees outside, a wooden plank floor with a woven rug in the middle, warm lantern light. Only small details at the edges: a small wood stove on the far right, a pair of skis leaning on the far left wall, a pine branch.
+IMPORTANT layout, the same as the other rooms of this game: the back wall fills the top two thirds of the picture and the floor the bottom third (the line where wall meets floor is at about 68% of the height). Keep it mostly EMPTY: no gym machines, no people, no animals, no text, no posters, no letters. The centre of the floor and the wall areas on the left and right must be clear, free space (furniture will be added later).""",
+    "scene_attic": """Use your image generation tool to create ONE image. Do nothing else (no file copying).
+
+Image: a background scene for a cozy fitness app: a small cozy attic room at home where someone works out, seen from the front, side-on like a 2D game room.
+""" + STYLE + """ Landscape 3:2.
+The room: sloped wooden ceiling beams, a round attic window in the back wall with a starry evening sky, soft lilac wallpaper, a wooden floor with a long striped rug in the middle, fairy-light glow. Only small details at the edges: a stack of books and a reading lamp on the left, a potted fern and a small dresser on the right, a rolled yoga mat by the wall.
+IMPORTANT layout, the same as the other rooms of this game: the back wall fills the top two thirds of the picture and the floor the bottom third (the line where wall meets floor is at about 68% of the height). Keep it mostly EMPTY: no gym machines, no people, no animals, no text, no posters, no letters. The centre of the floor and the wall areas on the left and right must be clear, free space (furniture will be added later).""",
+    "scene_scandi": """Use your image generation tool to create ONE image. Do nothing else (no file copying).
+
+Image: a background scene for a cozy fitness app: a bright Scandinavian living room at home where someone works out, seen from the front, side-on like a 2D game room.
+""" + STYLE + """ Landscape 3:2.
+The room: white walls, a big window with thin white curtains and a green tree outside, pale oak floor with a soft grey square carpet in the middle, morning sunlight. Only small details at the edges: an armchair corner on the far left, a tall plant and a low shelf with a vase on the right, a pair of light dumbbells by the wall.
+IMPORTANT layout, the same as the other rooms of this game: the back wall fills the top two thirds of the picture and the floor the bottom third (the line where wall meets floor is at about 68% of the height). Keep it mostly EMPTY: no gym machines, no people, no animals, no text, no posters, no letters. The centre of the floor and the wall areas on the left and right must be clear, free space (furniture will be added later).""",
+    "scene_stadium": """Use your image generation tool to create ONE image. Do nothing else (no file copying).
+
+Image: a background scene for a cozy fitness app: an outdoor stadium on a sunny morning, seen from the front, side-on like a 2D game level.
+""" + STYLE + """ Landscape 3:2.
+The scene: blue sky with a few soft clouds, the stadium stands far behind with small colourful seats, floodlight towers at the left and right edges, a red running track with white lane lines across the front, green football grass between.
+IMPORTANT layout, the same as the other outdoor scene of this game: sky and far background in the top half, the ground in the bottom third. Keep it mostly EMPTY: no people, no animals, no text, no letters. The centre of the ground must be clear, free space (characters will stand there).""",
+    "scene_beach": """Use your image generation tool to create ONE image. Do nothing else (no file copying).
+
+Image: a background scene for a cozy fitness app: a sunny sea beach for working out, seen from the front, side-on like a 2D game level.
+""" + STYLE + """ Landscape 3:2.
+The scene: blue sky with a few soft clouds, a calm turquoise sea with small waves on the horizon, a lighthouse far away on the right, palm trees at the left and right edges, soft golden sand in the front. Only small details at the edges: a striped beach umbrella on the far right, a surfboard stuck in the sand on the far left.
+IMPORTANT layout, the same as the other outdoor scene of this game: sky and far background in the top half, the ground in the bottom third. Keep it mostly EMPTY: no people, no animals, no text, no letters. The centre of the ground must be clear, free space (characters will stand there).""",
     "items": """Use your image generation tool to create ONE image. Do nothing else (no file copying).
 
 Image: a sprite sheet of 16 home-gym objects for a cozy fitness app, each a separate object, seen from the front (side-on like a 2D game room).

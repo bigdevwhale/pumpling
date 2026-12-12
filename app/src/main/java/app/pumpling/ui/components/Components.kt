@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -153,7 +154,8 @@ fun TileGrid(items: List<Triple<String, String, String?>>, cols: Int = 2, icons:
 
 /** A full-screen page over the tabs with a back arrow. */
 @Composable
-fun Page(title: String, onBack: () -> Unit, action: (@Composable RowScope.() -> Unit)? = null, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, onBack: () -> Unit, action: (@Composable RowScope.() -> Unit)? = null, scroll: Boolean = true,
+         state: androidx.compose.foundation.ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(C.bg).tap {}.statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -161,7 +163,7 @@ fun Page(title: String, onBack: () -> Unit, action: (@Composable RowScope.() -> 
             Text(title, style = T.h2, modifier = Modifier.weight(1f).padding(start = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             action?.invoke(this)
         }
-        Column(Modifier.weight(1f).fillMaxWidth().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 18.dp).navigationBarsPadding().imePadding(),
+        Column(Modifier.weight(1f).fillMaxWidth().then(if (scroll) Modifier.verticalScroll(state ?: rememberScrollState()) else Modifier).padding(horizontal = 18.dp).navigationBarsPadding().imePadding(),
             content = { content(); if (scroll) Spacer(Modifier.height(30.dp)) })
     }
 }
@@ -249,7 +251,8 @@ fun Line(points: List<Pair<Double, Double>>, modifier: Modifier = Modifier, colo
 
 /** A GitHub-like year of days, weeks as columns. */
 @Composable
-fun Heat(days: Map<Long, Int>, from: Long, to: Long, modifier: Modifier = Modifier, places: Map<Long, app.pumpling.domain.Place> = emptyMap()) {
+fun Heat(days: Map<Long, Int>, from: Long, to: Long, modifier: Modifier = Modifier, places: Map<Long, app.pumpling.domain.Place> = emptyMap(),
+         all: Map<Long, List<app.pumpling.domain.Place>> = emptyMap()) {
     val start = app.pumpling.domain.weekStart(from); val weeks = ((to - start) / 7 + 1).toInt()
     val max = max(1, days.filterKeys { it in from..to }.values.maxOrNull() ?: 1)
     Box(modifier.fillMaxWidth()) {
@@ -258,8 +261,14 @@ fun Heat(days: Map<Long, Int>, from: Long, to: Long, modifier: Modifier = Modifi
             for (w in 0 until weeks) for (d in 0 until 7) {
                 val day = start + w * 7 + d; if (day < from || day > to) continue
                 val v = days[day] ?: 0
-                val col = dayColor(v, max, places[day])
-                drawRoundRect(col, Offset(w * cell, d * cell), Size(cell - gap, cell - gap), CornerRadius(cell * .22f))
+                val more = all[day].orEmpty()
+                if (v > 0 && more.size > 1) {
+                    // two places on one day (#48): the cell is cut into a stripe for each
+                    val side = cell - gap; val part = side / more.size
+                    clipPath(Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(w * cell, d * cell, w * cell + side, d * cell + side, CornerRadius(cell * .22f))) }) {
+                        more.forEachIndexed { k, p -> drawRect(dayColor(v, max, p), Offset(w * cell + k * part, d * cell), Size(part, side)) }
+                    }
+                } else drawRoundRect(dayColor(v, max, places[day]), Offset(w * cell, d * cell), Size(cell - gap, cell - gap), CornerRadius(cell * .22f))
             }
         }
     }

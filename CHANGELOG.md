@@ -6,6 +6,21 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.17.0] - 2026-12-12
+
+### Added
+- **Backdrops for plates (#30):** six new looks for the places – a loft and a mountain chalet for the gym, an attic and a bright living room for home, a stadium and a beach for outside. Tap one in «The gym» to try it on with the team and the things; buy it and the team moves there. The place's own look is one tap away.
+- **Open a day from the calendar (#48):** tap a day to see its workout, or a list when there were several.
+
+### Fixed
+- **Two places on one day (#48):** a day trained both outside and in the gym is painted in both colours, and the legend counts every place, not only the main one of the day.
+
+<!-- tg
+Pumpling 1.17.0: шесть новых фонов за блины – лофт, шале, мансарда, гостиная, стадион и пляж.
+Если за день были и улица, и зал, в календаре видны оба цвета.
+День в календаре теперь открывается: нажмите и посмотрите, какая была тренировка.
+-->
+
 ## [1.16.0] - 2026-12-08
 
 ### Added

@@ -1,1 +1,3 @@
-Choose which workouts count towards the week's goal: by place and length, e.g. only the gym from 45 minutes. A body figure in the workout shows the muscles worked; tap one for what else trains it. The screen stays on during a workout, and «Go to a group class» counts workouts logged at Class.
+• Six new backdrops for plates: a loft and a chalet for the gym, an attic and a bright living room for home, a stadium and a beach for outside. Try them on with the team.
+• A day trained in two places shows both colours in the calendar.
+• Tap a calendar day to open its workout, or a list when there were several.

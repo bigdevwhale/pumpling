@@ -98,10 +98,14 @@ class Stats(allWorkouts: List<Workout>, allSets: List<WSet>, val bodies: List<Bo
     val heat: Map<Long, Int> by lazy { val m = HashMap<Long, Int>(); for (x in allDone) if (!x.warmup) { val d = dayOfSet(x); m[d] = (m[d] ?: 0) + 1 }
         for (w in finished) { val d = dayOf(w.start); if (d !in m) m[d] = 1 }; m }
     /** day → where most of that day's time was trained, for days with a place said (#24). */
-    val placeOfDay: Map<Long, Place> by lazy {
+    val placeOfDay: Map<Long, Place> by lazy { placesOfDay.mapValues { it.value.first() } }
+    /** Every place trained in on a day, the longest first (#48): the outdoors in the morning and the gym at night are both there. */
+    val placesOfDay: Map<Long, List<Place>> by lazy {
         finished.filter { Place.of(it.place) != null }.groupBy { dayOf(it.start) }
-            .mapValues { (_, l) -> l.groupBy { Place.of(it.place)!! }.maxBy { (_, ws) -> ws.sumOf { max(1L, it.end - it.start) } }.key }
+            .mapValues { (_, l) -> l.groupBy { Place.of(it.place)!! }.entries.sortedByDescending { (_, ws) -> ws.sumOf { max(1L, it.end - it.start) } }.map { it.key } }
     }
+    /** A day's finished workouts in order, for opening the day from the calendar (#48). */
+    fun workoutsOn(day: Long) = finished.filter { dayOf(it.start) == day }.sortedBy { it.start }
     /** Seconds trained in each place over the span, biggest first; workouts with no place said aren't in it (#26). */
     val secsByPlace: List<Pair<Place, Long>> get() = workouts.mapNotNull { w -> Place.of(w.place)?.let { it to max(0L, (w.end - w.start) / 1000) } }
         .groupBy({ it.first }, { it.second }).map { (p, l) -> p to l.sum() }.filter { it.second > 0 }.sortedByDescending { it.second }

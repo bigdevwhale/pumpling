@@ -78,7 +78,17 @@ object DemoSeed {
             }
             c.dao.insertSets(sets)
             c.settings.update { s -> s.copy(questWeek = weekStart(d), quests = Quests.deal(weekStart(d)), questsDone = if (s.questWeek == weekStart(d)) s.questsDone else emptySet()) }
-            c.finish(id, title, "", if (r.nextInt(3) == 0) 4 + r.nextInt(2) else 3, t + 5 * 60_000L)
+            // where: lifting in the gym, runs outside (a treadmill is the gym), yoga at home
+            val place = when { lift -> "gym"; run -> if (sets.any { it.exId == "treadmill" }) "gym" else "street"; else -> "home" }
+            c.finish(id, title, "", if (r.nextInt(3) == 0) 4 + r.nextInt(2) else 3, t + 5 * 60_000L, place = place)
+            // a Saturday of late: the run in the morning and the gym at night, two places one day (#48)
+            if (dow == 6 && d >= today() - 14 && place == "street") {
+                val st2 = LocalDate.ofEpochDay(d).atTime(19, 10).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                val id2 = c.dao.insert(Workout(start = st2)); var t2 = st2 + 3 * 60_000L
+                c.dao.insertSets((0 until 3).flatMap { b -> (0 until 3).map { i -> t2 += 120_000L
+                    WSet(workoutId = id2, exId = listOf("lat_pulldown", "db_curl", "pushdown")[b], block = b, idx = i, weight = listOf(50.0, 12.0, 25.0)[b], reps = 10, done = true, doneAt = t2) } })
+                c.finish(id2, tr("Руки и спина", "Arms and back"), "", 4, t2 + 4 * 60_000L, place = "gym")
+            }
             // digest the days up to this one, as if the app was opened each day
             digestTo(c, d)
             if (d % 9 == 0L) c.addBody(Body(day = d, weight = 82.5 - 4.0 * (d - first) / days + r.nextDouble() * .8, waist = 88.0 - 4.0 * (d - first) / days))

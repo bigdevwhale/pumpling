@@ -189,10 +189,12 @@ class Painter(private val ctx: Context, private val d: Data, private val look: L
     /** The whole gym in [r]: the room, the things, the garland and the team. */
     private fun Canvas.gym(r: RectF) {
         save(); clipPath(Path().apply { addRoundRect(r, 40f, 40f, Path.Direction.CW) })
-        Art.get(ctx, "gym_bg")?.asAndroidBitmap()?.let { drawBitmap(it, Rect(0, 0, it.width, it.height), r, Paint(Paint.FILTER_BITMAP_FLAG)) } ?: drawRect(r, p(0xFFB0705A.toInt()))
+        // the gym's bought look, if one is up (#30): it has its own window, so no drawn sky
+        val look = app.pumpling.domain.Backdrops.of(d.s.backdrop, app.pumpling.domain.Place.GYM)?.let { Art.get(ctx, "scene_${it.id}") }
+        (look ?: Art.get(ctx, "gym_bg"))?.asAndroidBitmap()?.let { drawBitmap(it, Rect(0, 0, it.width, it.height), r, Paint(Paint.FILTER_BITMAP_FLAG)) } ?: drawRect(r, p(0xFFB0705A.toInt()))
         val items = d.s.items - d.s.hidden
         val sky = app.pumpling.ui.art.Sky.of(d.s)
-        app.pumpling.ui.art.drawSky(this, r, sky, .3f)
+        if (look == null) app.pumpling.ui.art.drawSky(this, r, sky, .3f)
         for (it in Shop.all.filter { it.id in items && it.id != "lights" }.sortedBy { if (it.wall) 0 else 1 }) {
             val img = Art.item(ctx, it.id)?.asAndroidBitmap() ?: continue
             val w = r.width() * it.w; val h = w * img.height / img.width

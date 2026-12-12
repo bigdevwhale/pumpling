@@ -1,5 +1,8 @@
 package app.pumpling.ui.home
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,26 +114,35 @@ fun Inbox(d: Data, nav: Nav) {
 fun ShopPage(d: Data, nav: Nav) {
     val c = LocalContext.current.container
     var preview by remember { mutableStateOf<String?>(null) }
-    Page(tr("Зал", "The gym"), { nav.pop() }, action = {
+    var look by remember { mutableStateOf<app.pumpling.domain.Backdrop?>(null) }   // a look tried on (#30)
+    val room = app.pumpling.domain.Place.of(d.s.room) ?: app.pumpling.domain.Place.GYM
+    val shownPlace = look?.place ?: room
+    // whatever is tried on shows in the scene at the top, so the page goes up to it
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    LaunchedEffect(look, preview) { if (look != null || preview != null) scroll.animateScrollTo(0) }
+    Page(tr("Зал", "The gym"), { nav.pop() }, state = scroll, action = {
         Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.PLATE, C.gold, 18.dp); Text(" ${fmt(d.s.plates)}", style = T.numS.copy(color = C.gold)) } }) {
-        Box(Modifier.card(22.dp)) { GymScene(d.team, d.s.items - d.s.hidden, Pose.IDLE, preview = preview, sky = app.pumpling.ui.art.Sky.of(d.s)) }
+        Box(Modifier.card(22.dp)) { GymScene(d.team, d.s.items - d.s.hidden, Pose.IDLE, preview = preview, sky = app.pumpling.ui.art.Sky.of(d.s),
+            place = shownPlace, backdrop = look?.id ?: app.pumpling.domain.Backdrops.of(d.s.backdrop, shownPlace)?.id) }
         app.pumpling.ui.components.Hint("shop", d.s.seen, Icons.PLATE, tr("Обставьте зал", "Furnish the gym"), tr("Блины дают за тренировки, рекорды и задания. Нажмите на вещь – она появится в зале на примерку.", "Plates come from workouts, records and quests. Tap a thing to try it in the gym."), Modifier.padding(vertical = 12.dp))
         if ("shop" in d.s.seen) Spacer(Modifier.height(12.dp))
         // where the team lives between workouts: the gym with its things, home or outside
         Text(tr("Где живёт команда", "Where the team lives"), style = T.bodyB, modifier = Modifier.padding(bottom = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (p in listOf(app.pumpling.domain.Place.GYM, app.pumpling.domain.Place.HOME, app.pumpling.domain.Place.STREET))
-                app.pumpling.ui.components.Chip(p.label, d.s.room == p.code) { c.write { settings.update { s -> s.copy(room = p.code) } } }
+                app.pumpling.ui.components.Chip(p.label, d.s.room == p.code) { look = null; c.write { settings.update { s -> s.copy(room = p.code) } } }
         }
         Text(if (d.s.room == "gym") tr("На главном экране команда в зале, с купленными вещами. Во время тренировки – там, где вы её отметили.", "On the home screen the team is in the gym, with the things bought. During a workout, wherever you marked it.")
              else tr("На главном экране команда ${if (d.s.room == "home") "дома" else "на улице"}. Купленные вещи стоят в зале – они видны, если выбрать зал.", "On the home screen the team is ${if (d.s.room == "home") "at home" else "outside"}. The things bought stay in the gym and show when the gym is chosen."),
             style = T.small, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
         val ctx = LocalContext.current
+        Backdrops(d, look) { look = it; preview = null }
+        Text(tr("Вещи для зала", "Things for the gym"), style = T.bodyB, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
         Shop.all.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { it ->
                     val owned = it.id in d.s.items; val shown = owned && it.id !in d.s.hidden
-                    Column(Modifier.weight(1f).card(18.dp).clickable { preview = it.id }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).card(18.dp).clickable { preview = it.id; look = null; if (room != app.pumpling.domain.Place.GYM) c.write { settings.update { s -> s.copy(room = "gym") } } }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         val img = Art.item(ctx, it.id)
                         Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
                             if (img != null) androidx.compose.foundation.Image(img, null, Modifier.size(80.dp), filterQuality = FilterQuality.Medium) }
@@ -143,6 +156,48 @@ fun ShopPage(d: Data, nav: Nav) {
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+/**
+ * Other looks for the places (#30): the place's own one and the ones for plates, a row a place.
+ * A tap tries a look on in the scene above; a bought one is put up, one not bought yet has its price.
+ */
+@Composable
+private fun Backdrops(d: Data, look: app.pumpling.domain.Backdrop?, onTry: (app.pumpling.domain.Backdrop?) -> Unit) {
+    val c = LocalContext.current.container; val ctx = LocalContext.current
+    Text(tr("Фоны", "Backdrops"), style = T.bodyB, modifier = Modifier.padding(bottom = 2.dp))
+    Text(tr("Другой вид для зала, дома и улицы. Нажмите, чтобы примерить.", "Another look for the gym, home and outside. Tap one to try it on."), style = T.small, modifier = Modifier.padding(bottom = 8.dp))
+    for (place in listOf(app.pumpling.domain.Place.GYM, app.pumpling.domain.Place.HOME, app.pumpling.domain.Place.STREET)) {
+        val up = app.pumpling.domain.Backdrops.of(d.s.backdrop, place)
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // the place's own look first, then the ones to buy
+            val own = Art.get(ctx, if (place == app.pumpling.domain.Place.GYM) "gym_bg" else "${place.code}_bg")
+            Look(own, place.label, up == null, null, Modifier.weight(1f)) {
+                onTry(null); c.write { useBackdrop(place, ""); settings.update { s -> s.copy(room = place.code) } } }
+            app.pumpling.domain.Backdrops.all.filter { it.place == place }.forEach { b ->
+                val owned = b.id in d.s.backdrops
+                Look(Art.get(ctx, "scene_${b.id}"), b.name, up?.id == b.id, if (owned) null else b.price, Modifier.weight(1f), tried = look?.id == b.id && !owned,
+                    canBuy = d.s.plates >= b.price, onBuy = { c.write { if (buyBackdrop(b.id)) { settings.update { s -> s.copy(room = place.code) }; say(tr("${b.name} – готово!", "${b.name} is up!")) } }; onTry(null) }) {
+                    if (owned) { onTry(null); c.write { useBackdrop(place, b.id); settings.update { s -> s.copy(room = place.code) } } } else onTry(b) }
+            }
+        }
+    }
+}
+
+/** One look: its picture, its name, and a price or a tick. */
+@Composable
+private fun Look(img: androidx.compose.ui.graphics.ImageBitmap?, name: String, on: Boolean, price: Int?, modifier: Modifier, tried: Boolean = false, canBuy: Boolean = false,
+                 onBuy: () -> Unit = {}, onTap: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).then(Modifier.border(2.dp, if (on) C.acc else if (tried) C.gold else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(14.dp))).clickable(onClick = onTap).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(10.dp)).background(C.card2)) {
+            if (img != null) androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, filterQuality = FilterQuality.Medium)
+            if (price != null) Row(Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(0xAA000000)).padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically) { Icon(Icons.PLATE, C.gold, 12.dp); Text(" $price", style = T.tiny.copy(color = androidx.compose.ui.graphics.Color.White)) }
+        }
+        Text(name, style = T.tiny, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
+        if (tried && price != null) Btn(tr("Купить", "Buy"), enabled = canBuy, small = true, color = C.gold, modifier = Modifier.padding(top = 4.dp)) { onBuy() }
     }
 }
 

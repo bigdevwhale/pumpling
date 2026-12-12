@@ -136,6 +136,11 @@ def main():
             g = g.resize((960, round(960 * g.height / g.width)), Image.LANCZOS)
             g.save(OUT / f"{place}_bg.webp", "WEBP", quality=88, method=6)
             print(place)
+    for sheet in sorted(SHEETS.glob("scene_*.png")):   # the looks bought for the places (#30)
+        g = Image.open(sheet).convert("RGB")
+        g = g.resize((960, round(960 * g.height / g.width)), Image.LANCZOS)
+        g.save(OUT / f"{sheet.stem}.webp", "WEBP", quality=88, method=6)
+        print(sheet.stem)
     exercises()
 
 

@@ -114,3 +114,22 @@ object Shop {
     )
     val byId = all.associateBy { it.id }
 }
+
+/** Another look for a place (#30), bought with plates: [id] is its picture, scene_<id>. */
+class Backdrop(val id: String, val place: Place, private val ru: String, private val en: String, val price: Int) {
+    val name get() = tr(ru, en)
+}
+
+object Backdrops {
+    val all = listOf(
+        Backdrop("loft", Place.GYM, "Лофт", "Loft", 260),
+        Backdrop("chalet", Place.GYM, "Шале в горах", "Mountain chalet", 340),
+        Backdrop("attic", Place.HOME, "Мансарда", "Attic", 220),
+        Backdrop("scandi", Place.HOME, "Светлая гостиная", "Bright living room", 260),
+        Backdrop("stadium", Place.STREET, "Стадион", "Stadium", 300),
+        Backdrop("beach", Place.STREET, "Пляж", "Beach", 340),
+    )
+    val byId = all.associateBy { it.id }
+    /** The backdrop chosen for [place], if one was bought and chosen. */
+    fun of(chosen: List<String>, place: Place): Backdrop? = chosen.firstNotNullOfOrNull { c -> byId[c]?.takeIf { it.place == place } }
+}

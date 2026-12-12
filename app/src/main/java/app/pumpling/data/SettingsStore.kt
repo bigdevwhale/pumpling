@@ -54,6 +54,8 @@ data class Settings(
     val goalPlaces: Set<String> = emptySet(),   // only workouts in these places go to the week's goal (#39); empty = all
     val goalMin: Int = 0,                       // …and only those this many minutes or longer (#16); 0 = any
     val awake: Boolean = true,                  // the screen stays on during a workout (#40)
+    val backdrops: Set<String> = emptySet(),    // other looks for the places, bought (#30)
+    val backdrop: List<String> = emptyList(),   // …and the ones chosen, at most one a place; none = the place's own
 ) {
     /** The plans as (day, workout id), from today on. */
     fun plans(from: Long): List<Pair<Long, Long>> = planned.mapNotNull { p -> p.split(':').takeIf { it.size == 2 }?.let { (d, w) -> d.toLongOrNull()?.let { dd -> w.toLongOrNull()?.let { dd to it } } } }
@@ -69,6 +71,7 @@ data class Settings(
         put("weather", weather); put("remindDays", JSONArray(remindDays.toList())); put("remindAt", remindAt); put("health", health); put("achieved", JSONArray(achieved.toList()))
         put("restOver", restOver); put("placeTimes", placeTimes); put("planned", JSONArray(planned)); put("room", room)
         put("goalPlaces", JSONArray(goalPlaces.toList())); put("goalMin", goalMin); put("awake", awake)
+        put("backdrops", JSONArray(backdrops.toList())); put("backdrop", JSONArray(backdrop))
     }
 
     companion object {
@@ -84,7 +87,7 @@ data class Settings(
                 j.optBoolean("weather", true), (j.optJSONArray("remindDays")?.let { a -> (0 until a.length()).map { a.getInt(it) } } ?: emptyList()).toSet(),
                 j.optInt("remindAt", 18 * 60), j.optBoolean("health"), set("achieved"),
                 j.optBoolean("restOver"), j.optBoolean("placeTimes", true), list("planned"), j.optString("room", "gym"),
-                set("goalPlaces"), j.optInt("goalMin"), j.optBoolean("awake", true))
+                set("goalPlaces"), j.optInt("goalMin"), j.optBoolean("awake", true), set("backdrops"), list("backdrop"))
         }
     }
 }
