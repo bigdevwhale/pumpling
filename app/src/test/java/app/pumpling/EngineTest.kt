@@ -48,6 +48,22 @@ class EngineTest {
         assertEquals(P.GYM, st.placeOfDay[day]); assertEquals(P.STREET, st.placeOfDay[day + 1]); assertEquals(null, st.placeOfDay[day + 2])
     }
 
+    /** Four stretches, two sets of 30 s each, is a few minutes, not twenty (#49); strength keeps its rests. */
+    @Test fun planTime() {
+        val stretch = (1..4).map { app.pumpling.Plan("splits", 2, 0, 0.0, 30) }
+        assertEquals(6, app.pumpling.domain.planMinutes(stretch))
+        val lift = listOf(app.pumpling.Plan("squat", 3, 10, 60.0, 0))
+        assertEquals(5, app.pumpling.domain.planMinutes(lift))
+        assertEquals(0, app.pumpling.domain.planMinutes(emptyList()))
+    }
+
+    @Test fun stairsCountFloors() {
+        val ex = Catalog.of("stair_walk")
+        assertTrue(ex.floors)
+        assertTrue(app.pumpling.domain.setLine(ex, WSet(workoutId = 0, exId = "stair_walk", block = 0, idx = 0, reps = 12, secs = 240)).contains("12"))
+        assertEquals("overhead_squat", Catalog.of("overhead_squat").id)
+    }
+
     @Test fun epley() {
         assertEquals(100.0, e1rm(100.0, 1), 1e-9)
         assertEquals(116.67, e1rm(100.0, 5), .01)

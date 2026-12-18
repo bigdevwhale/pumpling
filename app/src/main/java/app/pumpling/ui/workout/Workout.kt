@@ -368,7 +368,7 @@ private fun heads(ex: Ex) = when (ex.kind) {
     Kind.BODY -> listOf(tr("+вес", "+weight"), tr("повт.", "reps"))
     Kind.ASSIST -> listOf(tr("помощь, ${unit()}", "help, ${unit()}"), tr("повт.", "reps"))
     Kind.HOLD -> listOf(unit(), tr("сек", "sec"))
-    Kind.CARDIO -> listOf(tr("км", "km"), tr("мин", "min"))
+    Kind.CARDIO -> listOf(if (ex.floors) tr("этажи", "floors") else tr("км", "km"), tr("мин", "min"))
     Kind.MINUTES -> listOf(tr("мин", "min"))
 }
 
@@ -376,13 +376,13 @@ private fun heads(ex: Ex) = when (ex.kind) {
 private fun SetRow(s: WSet, ex: Ex, label: String, best: app.pumpling.domain.Best?, d: Data, live: Boolean, doneAt: Long, rest: Boolean, onSet: (WSet) -> Unit) {
     val ctx = LocalContext.current; val c = ctx.container
     fun num(v: Double) = if (v == 0.0) "" else fmt2(v).replace(',', '.').let { if (app.pumpling.domain.Lang.ru) it.replace('.', ',') else it }
-    var a by remember(s.id) { mutableStateOf(when (ex.kind) { Kind.CARDIO -> num(s.meters / 1000); Kind.MINUTES -> if (s.secs > 0) "${s.secs / 60}" else ""; else -> if (s.weight > 0) w(s.weight) else "" }) }
+    var a by remember(s.id) { mutableStateOf(when (ex.kind) { Kind.CARDIO -> if (ex.floors) (if (s.reps > 0) "${s.reps}" else "") else num(s.meters / 1000); Kind.MINUTES -> if (s.secs > 0) "${s.secs / 60}" else ""; else -> if (s.weight > 0) w(s.weight) else "" }) }
     var b by remember(s.id) { mutableStateOf(when (ex.kind) { Kind.HOLD -> if (s.secs > 0) "${s.secs}" else ""; Kind.CARDIO -> if (s.secs > 0) num(s.secs / 60.0) else ""; else -> if (s.reps > 0) "${s.reps}" else "" }) }
     fun p(x: String) = x.replace(',', '.').toDoubleOrNull() ?: 0.0
     fun build(): WSet = when (ex.kind) {
         Kind.WEIGHT, Kind.BODY, Kind.ASSIST -> s.copy(weight = toKg(p(a)), reps = p(b).toInt())
         Kind.HOLD -> s.copy(weight = toKg(p(a)), secs = p(b).toInt())
-        Kind.CARDIO -> s.copy(meters = p(a) * 1000, secs = (p(b) * 60).roundToInt())
+        Kind.CARDIO -> if (ex.floors) s.copy(reps = p(a).toInt(), meters = 0.0, secs = (p(b) * 60).roundToInt()) else s.copy(meters = p(a) * 1000, secs = (p(b) * 60).roundToInt())
         Kind.MINUTES -> s.copy(secs = (p(a) * 60).roundToInt())
     }
     fun save() = c.write { dao.update(build()) }

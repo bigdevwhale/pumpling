@@ -234,7 +234,7 @@ flutter_kicks	Ножницы	Flutter kicks	T	abs		bw	core
 plank_shoulder_tap	Планка с касанием плеч	Plank shoulder tap	B	abs	delts	bw	core	
 bear_crawl	Ходьба медведем	Bear crawl	M	abs,delts	quads	bw	hiit	
 suitcase_carry	Прогулка с гирей в одной руке	Suitcase carry	T	abs,fore	upper	kb	core	
-clean_and_jerk	Толчок	Clean and jerk	W	quads,delts,glutes	tri,upper	bar	jump	толчок штанги
+clean_and_jerk	Толчок	Clean and jerk	W	quads,delts,glutes	tri,upper	bar	jump	толчок штанги, взятие на грудь и толчок, взятие и толчок
 snatch	Рывок	Snatch	W	quads,glutes,delts	upper,hams	bar	jump	рывок штанги
 hang_clean	Взятие с виса	Hang clean	W	hams,glutes,upper	quads	bar	jump	
 kb_snatch	Рывок гири	Kettlebell snatch	W	glutes,delts	hams	kb	hiit	
@@ -256,7 +256,7 @@ aqua_aerobics	Аквааэробика	Aqua aerobics	M	quads	delts	other	cardio
 rollerblading	Ролики	Rollerblading	C	quads,glutes	calves	cardio	cardio	
 ski_erg	Лыжный тренажёр	SkiErg	C	lats,tri	abs	cardio	cardio	
 air_bike	Эйрбайк	Air bike	C	quads	delts	cardio	cardio	ассаулт байк
-stair_walk	Подъём по лестнице	Stair climbing	C	glutes,quads	calves	cardio	cardio	лестница пешком
+stair_walk	Подъём по лестнице	Stair climbing	C	glutes,quads	calves	cardio	cardio	лестница пешком, этажи
 sprint	Спринт	Sprints	C	quads,hams	glutes	cardio	cardio	ускорения
 cycling_outdoor	Велопрогулка	Outdoor ride	C	quads	calves	cardio	cardio	
 volleyball	Волейбол	Volleyball	M	delts	quads	other	jump	
@@ -277,3 +277,4 @@ balance_board	Баланс-борд	Balance board	M	calves	abs	other	bal
 warrior3	Поза воина III	Warrior III	T	glutes,hams	abs	bw	bal	
 group_class	Групповое занятие	Group class	M	quads	abs,glutes	bw	hiit	групповая, класс, фитнес
 back_ext_mach	Разгибание спины в тренажёре	Back extension machine	W	lower	glutes,hams	mach	core	разгибание спины, разгибание спины сидя, поясница тренажёр, разгибатель спины
+overhead_squat	Приседания со штангой над головой	Overhead squat	W	quads,glutes	delts,abs,upper	bar	legs	оверхед, присед над головой, overhead

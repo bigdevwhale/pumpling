@@ -119,7 +119,7 @@ fun setLine(ex: Ex, s: WSet): String = sideMark(s.side).let { if (it.isEmpty()) 
     Kind.BODY -> if (s.weight > 0) "+${w(s.weight)} × ${s.reps}" else "× ${s.reps}"
     Kind.ASSIST -> "−${w(s.weight)} × ${s.reps}"
     Kind.HOLD -> if (s.weight > 0) "${w(s.weight)} · ${clock(s.secs)}" else clock(s.secs)
-    Kind.CARDIO -> listOfNotNull(s.meters.takeIf { it > 0 }?.let { km(it) }, clock(s.secs)).joinToString(" · ")
+    Kind.CARDIO -> listOfNotNull(if (ex.floors) s.reps.takeIf { it > 0 }?.let { count(it, "этаж", "этажа", "этажей", "floor", "floors") } else s.meters.takeIf { it > 0 }?.let { km(it) }, clock(s.secs)).joinToString(" · ")
     Kind.MINUTES -> dur(s.secs)
 }
 

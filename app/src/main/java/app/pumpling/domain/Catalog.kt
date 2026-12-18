@@ -34,7 +34,7 @@ enum class Kind(val code: Char) {
                 "An assisted machine or band helps you. Write how many kilos of help you set and the reps: ${n ?: "pull-ups"}, help 20 kg × 8. Less help means stronger – when it drops, that's a record.")
             HOLD -> tr("Сколько секунд продержались: ${n ?: "планка"} 60 с. Если держите груз – впишите и вес.",
                 "How many seconds you held: ${n ?: "a plank"}, 60 s. If you hold a load, add the weight too.")
-            CARDIO -> tr("Километры и минуты: ${n ?: "бег"} 5 км за 30 мин. Темп и лучшее время посчитаются сами. Если дистанции нет – только минуты.",
+            CARDIO -> if (ex?.floors == true) tr("Этажи и минуты: ${n ?: "подъём по лестнице"} 12 этажей за 4 мин.", "Floors and minutes: ${n ?: "stair climbing"}, 12 floors in 4 min.") else tr("Километры и минуты: ${n ?: "бег"} 5 км за 30 мин. Темп и лучшее время посчитаются сами. Если дистанции нет – только минуты.",
                 "Kilometres and minutes: ${n ?: "a run"}, 5 km in 30 min. Pace and best times are worked out for you. No distance? Just minutes.")
             MINUTES -> if (ex?.cat == Cat.FLEX) tr("Всё занятие целиком, в минутах: $n 15 мин. Отдельные позы на время – «Поза голубя», «Растяжка бицепса бедра» – это свои упражнения, в секундах.",
                     "The whole session, in minutes: $n, 15 min. Single timed poses – «Pigeon pose», «Hamstring stretch» – are exercises of their own, in seconds.")
@@ -97,6 +97,8 @@ data class Ex(
     }
     /** «Подтягивания», «отжимания» and the like count your own weight into the tonnage. */
     val bodyweight get() = kind == Kind.BODY || kind == Kind.ASSIST
+    /** Stairs count floors, not kilometres (#50): kept in a set's reps. */
+    val floors get() = id == "stair_walk" || id == "stairs"
     /** How to do it, in a few sentences; empty for the user's own exercises. */
     val how: String get() = Catalog.how(id)
 }

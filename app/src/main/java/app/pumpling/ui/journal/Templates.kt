@@ -117,8 +117,8 @@ val TEMPLATES = listOf(
     Template("Грудь и руки дома", "Chest and arms at home", "Отжимания всех видов", "Push-ups of every kind", Place.HOME,
         "pushup|4|12|0|0;diamond_pushup|3|10|0|0;pike_pushup|3|8|0|0;bench_dip|3|15|0|0;knee_pushup|2|15|0|0"),
     Template("Табата", "Tabata", "20 секунд работы, 10 отдыха – 20 минут", "20 s on, 10 s off – 20 minutes", Place.HOME, "tabata|1|0|0|1200;stretch|1|0|0|300"),
-    Template("Утренняя зарядка", "Morning routine", "Десять минут, чтобы проснуться", "Ten minutes to wake up", Place.HOME,
-        "jumping_jack|2|30|0|0;air_squat|2|15|0|0;pushup|2|10|0|0;bird_dog|2|10|0|0;stretch|1|0|0|300"),
+    Template("Утренняя зарядка", "Morning routine", "Четверть часа, чтобы проснуться", "A quarter of an hour to wake up", Place.HOME,
+        "jumping_jack|2|30|0|0;air_squat|2|15|0|0;pushup|2|10|0|0;bird_dog|2|10|0|0;stretch|1|0|0|180"),
     Template("Растяжка на вечер", "Evening stretch", "Спокойно, перед сном", "Calm, before bed", Place.HOME, "foam_roll|1|0|0|300;stretch|1|0|0|900;bridge_hold|2|0|0|30"),
     Template("Йога и баланс", "Yoga and balance", "Йога, стойки на одной ноге", "Yoga and one-leg stands", Place.HOME, "yoga|1|0|0|1800;tree_pose|3|0|0|45;bird_dog|2|10|0|0"),
     // ---- outdoors ----

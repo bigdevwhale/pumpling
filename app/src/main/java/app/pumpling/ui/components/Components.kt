@@ -181,9 +181,18 @@ fun Popup(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
 
 /** A sheet from the bottom. */
 @Composable
-fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    BackHandler(onBack = onDismiss)
-    Box(Modifier.fillMaxSize().background(Color(0x88000000)).tap(onDismiss), contentAlignment = Alignment.BottomCenter) {
+fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    // a window of its own over the whole screen: opened from inside a tab, the shade used to cover only that tab,
+    // and dark corners showed round the sheet's top while the title and the bar below stayed bright
+    androidx.compose.ui.window.Dialog(onDismiss, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.SideEffect { (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f) }
+        SheetBody(onDismiss, content)
+    }
+
+@Composable
+private fun SheetBody(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color(0x88000000)).tap(onDismiss).statusBarsPadding().padding(top = 28.dp), contentAlignment = Alignment.BottomCenter) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(C.bg).tap {}.navigationBarsPadding().imePadding()
             .verticalScroll(rememberScrollState()).padding(20.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).clip(RoundedCornerShape(50)).background(C.line))

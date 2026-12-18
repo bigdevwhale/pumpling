@@ -395,8 +395,8 @@ private fun PlanPopup(w: app.pumpling.data.Workout, d: Data, onClose: () -> Unit
 
 // ---------------- routines ----------------
 
-/** About how long a plan takes: two and a half minutes a set, or its own time. */
-private fun planMinutes(l: List<Plan>) = l.sumOf { p -> val k = Catalog.of(p.exId).kind; if (k == Kind.CARDIO || k == Kind.MINUTES) maxOf(1, p.secs / 60) * p.sets else (p.sets * 2.5).toInt() }
+/** About how long a plan takes, in minutes – see [app.pumpling.domain.planSeconds]. */
+private fun planMinutes(l: List<Plan>) = app.pumpling.domain.planMinutes(l)
 
 /** The families a plan is made of, by sets, for its stripe. */
 private fun planParts(l: List<Plan>) = l.groupBy { Catalog.of(it.exId).cat }.map { (c, ps) -> Color(c.color) to ps.sumOf { it.sets } }.sortedByDescending { it.second }

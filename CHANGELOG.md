@@ -6,6 +6,22 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.18.0] - 2026-12-18
+
+### Fixed
+- **How long a routine takes (#49):** the estimate counts the work and real rests instead of 2.5 minutes a set – four stretches of 2 × 30 s are about 6 minutes, not 20. Weights rest 90 s, bodyweight sets 45 s, timed holds 30 s, stretches only a moment. «Morning routine» now honestly says a quarter of an hour.
+- **Dark corners round the sheets:** a sheet opened from a tab covered only that tab, so the shade showed at its rounded corners while the title and the bar stayed bright. Sheets now open over the whole screen.
+
+### Added
+- **Overhead squat (#50),** with a picture and how to do it; «Clean and jerk» is also found as «взятие на грудь и толчок».
+- **Stairs count floors (#50):** «Stair climbing» and «Stair climber» take floors and minutes instead of kilometres – «12 floors · 4:00».
+
+<!-- tg
+Время программы теперь считается честно: растяжка 4 × 2 по 30 секунд – около 6 минут, а не 20.
+Добавлены приседания со штангой над головой, а подъём по лестнице и степпер считают этажи, а не километры.
+Исправлены тёмные пятна по углам шторок.
+-->
+
 ## [1.17.0] - 2026-12-12
 
 ### Added
