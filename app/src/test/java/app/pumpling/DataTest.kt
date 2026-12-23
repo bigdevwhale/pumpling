@@ -4,6 +4,11 @@ import app.pumpling.data.Backup
 import app.pumpling.data.Pet
 import app.pumpling.domain.Catalog
 import app.pumpling.domain.Lang
+import app.pumpling.domain.Place
+import app.pumpling.domain.Rooms
+import app.pumpling.domain.Shop
+import app.pumpling.domain.things
+import app.pumpling.domain.withThing
 import app.pumpling.domain.Supersets
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -146,5 +151,51 @@ class DataTest {
         assertEquals(settings.plates, c.settings.now().plates)
         assertEquals(settings.achieved, c.settings.now().achieved)
         assertEquals(settings.rest, c.settings.now().rest)
+    }
+
+    @Test fun thingsStandInSeveralPlaces() = runBlocking {
+        // #52: settings saved before this version – everything stays as it was, in the gym only
+        val old = app.pumpling.data.Settings.of(org.json.JSONObject("""{"items":["plant","rack","lights"],"hidden":["rack"],"sex":"f"}"""))
+        assertEquals(setOf("plant", "lights"), old.things(Place.GYM))
+        assertTrue(old.things(Place.HOME).isEmpty() && old.things(Place.STREET).isEmpty())
+        // at home too, and still in the gym; put away from the gym, it stays at home
+        val s = old.withThing("plant", Place.HOME, true).withThing("lights", Place.STREET, true)
+        assertEquals(setOf("plant", "lights"), s.things(Place.GYM)); assertEquals(setOf("plant"), s.things(Place.HOME)); assertEquals(setOf("lights"), s.things(Place.STREET))
+        assertEquals(setOf("plant"), s.withThing("plant", Place.GYM, false).things(Place.HOME))
+        // no spot, or not bought: nothing changes
+        assertEquals(s, s.withThing("rack", Place.HOME, true)); assertEquals(s, s.withThing("poster", Place.HOME, true))
+        assertEquals(s, app.pumpling.data.Settings.of(s.json()))
+        // every look of a place has the same spots, so nothing vanishes with a new one
+        val all = Shop.all.map { it.id }.toSet()
+        for (p in Rooms.places) for (b in listOf<String?>(null) + app.pumpling.domain.Backdrops.all.filter { it.place == p }.map { it.id }) {
+            val shown = Rooms.shown(all, p, b)
+            assertEquals("$p $b", all.filter { it != Rooms.LIGHTS && Rooms.fits(it, p) }.toSet(), shown.map { it.first }.toSet())
+            assertTrue("$p $b", shown.all { (_, at) -> at.x - at.w / 2 >= 0 && at.x + at.w / 2 <= 1 && at.y in 0f..1f })
+        }
+        assertTrue(Rooms.shown(all, Place.GROUP, null).isEmpty())
+    }
+
+    @Test fun aThingIsBoughtForThePlaceTheTeamLivesIn() = runBlocking {
+        val s0 = c.settings.now()
+        c.settings.update { it.copy(plates = 100_000, items = emptySet(), hidden = emptySet(), put = emptySet()) }
+        assertTrue(c.buy("plant", Place.HOME)); assertTrue(c.buy("rack", Place.HOME))
+        val s = c.settings.now()
+        assertEquals(setOf("plant"), s.things(Place.HOME)); assertEquals(setOf("rack"), s.things(Place.GYM))   // the rack has no spot at home
+        assertEquals(false, c.buy("plant", Place.GYM))   // never paid twice
+        assertEquals(s.plates, c.settings.now().plates)
+        c.settings.update { s0 }
+    }
+
+    @Test fun theFigureFollowsTheStandardsUntilChosen() {
+        val s = app.pumpling.data.Settings()
+        assertEquals(false, s.femaleFigure); assertTrue(s.copy(sex = "f").femaleFigure)
+        assertEquals(false, s.copy(sex = "f", figure = "m").femaleFigure); assertTrue(s.copy(sex = "m", figure = "f").femaleFigure)
+        // the female body has every muscle the male one has, inside the same box
+        val ctx = RuntimeEnvironment.getApplication(); val art = app.pumpling.ui.components.BodyArt
+        val m = art.parts(ctx, false); val f = art.parts(ctx, true)
+        assertEquals(m.mapNotNull { it.muscle }.toSet(), f.mapNotNull { it.muscle }.toSet())
+        for (front in listOf(true, false)) assertEquals(1, f.count { it.front == front && it.slug == "outline" })
+        val r = android.graphics.RectF()
+        for (p in f) { p.path.computeBounds(r, true); assertTrue("${p.slug} $r", r.left >= -1 && r.right <= 725 && r.top >= -1 && r.bottom <= 1449) }
     }
 }

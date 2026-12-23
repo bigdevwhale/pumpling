@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,7 +35,7 @@ import app.pumpling.ui.theme.T
 
 /**
  * The body, front and back, as outlined muscle shapes from react-native-body-highlighter
- * (MIT, © 2022 ELABBASSI Hicham; assets/body.txt and body-LICENSE.txt). Each side sits in a 724×1448 box;
+ * (MIT, © 2022 ELABBASSI Hicham; assets/body.txt, body_f.txt for the female one (#51), and body-LICENSE.txt). Each side sits in a 724×1448 box;
  * back paths are drawn shifted left by 724.
  */
 object BodyArt {
@@ -45,15 +47,21 @@ object BodyArt {
         "gluteal" to Muscle.GLUTES, "quadriceps" to Muscle.QUADS, "adductors" to Muscle.QUADS, "hamstring" to Muscle.HAMS,
         "calves" to Muscle.CALVES, "tibialis" to Muscle.CALVES)
 
-    @Volatile private var parts: List<Part>? = null
+    /** Which figure is drawn: set from the settings, like the units. */
+    var female by androidx.compose.runtime.mutableStateOf(false)
 
-    fun parts(ctx: Context): List<Part> = parts ?: synchronized(this) {
-        parts ?: ctx.assets.open("body.txt").bufferedReader().readLines().filter { it.isNotBlank() && !it.startsWith("#") }.mapNotNull { l ->
+    private val loaded = java.util.concurrent.ConcurrentHashMap<Boolean, List<Part>>()
+
+    fun parts(ctx: Context, female: Boolean = this.female): List<Part> = loaded[female] ?: synchronized(this) {
+        val fit = HashMap<String, android.graphics.Matrix>()
+        loaded[female] ?: ctx.assets.open(if (female) "body_f.txt" else "body.txt").bufferedReader().use { it.readLines() }.filter { it.isNotBlank() && !it.startsWith("#") }.mapNotNull { l ->
+            if (l[0] == '@') { val (side, k, dx, dy) = l.drop(1).split('|')
+                fit[side] = android.graphics.Matrix().apply { setScale(k.toFloat(), k.toFloat()); postTranslate(dx.toFloat(), dy.toFloat()) }; return@mapNotNull null }
             val a = l.split('|', limit = 3); if (a.size < 3) return@mapNotNull null
             val p = runCatching { PathParser.createPathFromPathData(a[2]) }.getOrNull() ?: return@mapNotNull null
-            if (a[0] == "b") p.offset(-724f, 0f)
+            fit[a[0]]?.let { p.transform(it) } ?: run { if (a[0] == "b") p.offset(-724f, 0f) }
             Part(a[0] == "f", MAP[a[1]], a[1], p)
-        }.also { parts = it }
+        }.also { loaded[female] = it }
     }
 
     private val regions = HashMap<Part, android.graphics.Region>()
@@ -106,7 +114,7 @@ private fun Figure(h: Dp, onTap: ((Muscle) -> Unit)? = null, col: (Muscle) -> Co
     val parts = BodyArt.parts(ctx)
     val skin = lerp(C.card, C.mute, if (C.dark) .22f else .12f)
     val line = lerp(skin, C.ink, .4f)
-    val tap = if (onTap == null) Modifier else Modifier.pointerInput(Unit) {
+    val tap = if (onTap == null) Modifier else Modifier.pointerInput(BodyArt.female) {
         detectTapGestures { o -> BodyArt.hit(ctx, size.width.toFloat(), size.height.toFloat(), o.x, o.y)?.let(onTap) } }
     Canvas(Modifier.fillMaxWidth().height(h).then(tap)) {
         val k = minOf(size.width / (724f * 2 + 20f), size.height / 1448f)

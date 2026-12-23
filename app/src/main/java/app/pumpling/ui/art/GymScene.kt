@@ -27,13 +27,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import app.pumpling.data.Pet
 import app.pumpling.domain.Place
-import app.pumpling.domain.Shop
+import app.pumpling.domain.Rooms
+import app.pumpling.domain.Wire
 import kotlin.math.roundToInt
 
 /**
  * The basement gym: the generated room, the things bought for it, and the team on the mat –
  * the leader in front, companions either side. At [place] home or outside the team trains there
- * instead (#13): that scene has no bought things and no window sky, and outside darkens at night.
+ * instead (#13), among the things put out there (#52); those scenes have no window sky, and outside darkens at night.
  */
 @Composable
 fun GymScene(team: List<Pet>, items: Set<String>, pose: Pose, modifier: Modifier = Modifier, preview: String? = null, sky: Sky? = null, place: Place = Place.GYM,
@@ -55,20 +56,17 @@ fun GymScene(team: List<Pet>, items: Set<String>, pose: Pose, modifier: Modifier
                 drawRect(Color(0xFF8A5A3E), Offset(0f, size.height * .68f), size.copy(height = size.height * .32f))
                 drawOval(Color(0xFF5E8F5A), Offset(size.width * .22f, size.height * .78f), size.copy(width = size.width * .56f, height = size.height * .16f))
             }
-            if (!gym) {
-                if (place == Place.STREET && sky != null && sky.day < 1f) drawRect(Color(0xFF0B1430).copy(alpha = (1f - sky.day) * .5f), size = size)
-                return@Canvas
-            }
-            if (sky != null && bought == null) drawIntoCanvas { drawSky(it.nativeCanvas, android.graphics.RectF(0f, 0f, size.width, size.height), sky, skyT) }
-            val shown = (Shop.all.filter { (it.id in items || it.id == preview) && it.id != "lights" }).sortedBy { if (it.wall) 0 else 1 }
-            for (it in shown) {
-                val img = Art.item(ctx, it.id) ?: continue
+            if (gym && sky != null && bought == null) drawIntoCanvas { drawSky(it.nativeCanvas, android.graphics.RectF(0f, 0f, size.width, size.height), sky, skyT) }
+            for ((id, it) in Rooms.shown(items + setOfNotNull(preview), place, backdrop)) {
+                val img = Art.item(ctx, id) ?: continue
                 val w = size.width * it.w; val h = w * img.height / img.width
                 val x = size.width * it.x - w / 2; val y = if (it.wall) size.height * it.y - h / 2 else size.height * it.y - h
                 drawImage(img, IntOffset.Zero, IntSize(img.width, img.height), IntOffset(x.roundToInt(), y.roundToInt()), IntSize(w.roundToInt(), h.roundToInt()),
-                    alpha = if (it.id == preview && it.id !in items) .85f else 1f, filterQuality = FilterQuality.Medium)
+                    alpha = if (id == preview && id !in items) .85f else 1f, filterQuality = FilterQuality.Medium)
             }
-            if ("lights" in items || preview == "lights") garland(Size(size.width, size.height))
+            if (place == Place.STREET && sky != null && sky.day < 1f) drawRect(Color(0xFF0B1430).copy(alpha = (1f - sky.day) * .5f), size = size)
+            // lit, so over the dusk
+            if ((Rooms.LIGHTS in items || preview == Rooms.LIGHTS) && Rooms.fits(Rooms.LIGHTS, place)) garland(Size(size.width, size.height), Rooms.wire(place, backdrop))
         }
         // the leader in the middle, companions in their own spots either side – they never overlap
         team.filter { it.slot in 1..2 }.forEach { p ->
@@ -82,9 +80,9 @@ fun GymScene(team: List<Pet>, items: Set<String>, pose: Pose, modifier: Modifier
 }
 
 
-/** Fairy lights strung under the ceiling: small warm bulbs on a sagging wire. */
-fun DrawScope.garland(sz: Size) {
-    val x0 = sz.width * .14f; val x1 = sz.width * .86f; val y0 = sz.height * .06f; val sag = sz.height * .05f
+/** Fairy lights strung on [wire]: small warm bulbs on a sagging line. */
+fun DrawScope.garland(sz: Size, wire: Wire) {
+    val x0 = sz.width * wire.x0; val x1 = sz.width * wire.x1; val y0 = sz.height * wire.y; val sag = sz.height * .05f
     fun at(t: Float) = Offset(x0 + (x1 - x0) * t, y0 + sag * 4 * t * (1 - t))
     val path = Path().apply { val a = at(0f); moveTo(a.x, a.y); for (i in 1..40) { val p = at(i / 40f); lineTo(p.x, p.y) } }
     drawPath(path, Color(0xFF3B2A22), style = Stroke(sz.width * .003f))

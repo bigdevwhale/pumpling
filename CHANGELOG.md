@@ -6,6 +6,21 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.19.0] - 2026-12-23
+
+### Added
+- **Things at home and outside (#52):** a bought thing can stand in the gym, at home and outside, in several places at once and with nothing to pay again. Nine suit home (the plant, the poster, the mirror, the lights…), six suit outside; the big machines stay in the gym. Every backdrop has its own arrangement round the pets.
+- **A female figure on the muscle map (#51):** choose it in Settings → Profile. It follows the strength standards until you pick one, and shows in workouts, exercises, stats and on the cards.
+
+### Changed
+- «The gym» keeps the scene at the top while you scroll, and shows the place you are furnishing.
+
+<!-- tg
+Купленные вещи теперь можно расставить не только в зале, но и дома и на улице – сразу в нескольких местах, платить второй раз не нужно.
+На карте мышц появилась женская фигура: Настройки → Профиль.
+На странице «Зал» сцена всегда на виду, пока выбираете вещи.
+-->
+
 ## [1.18.0] - 2026-12-18
 
 ### Fixed

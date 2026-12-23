@@ -195,8 +195,8 @@ class Painter(private val ctx: Context, private val d: Data, private val look: L
         val items = d.s.items - d.s.hidden
         val sky = app.pumpling.ui.art.Sky.of(d.s)
         if (look == null) app.pumpling.ui.art.drawSky(this, r, sky, .3f)
-        for (it in Shop.all.filter { it.id in items && it.id != "lights" }.sortedBy { if (it.wall) 0 else 1 }) {
-            val img = Art.item(ctx, it.id)?.asAndroidBitmap() ?: continue
+        for ((id, it) in app.pumpling.domain.Rooms.shown(items, app.pumpling.domain.Place.GYM, null)) {
+            val img = Art.item(ctx, id)?.asAndroidBitmap() ?: continue
             val w = r.width() * it.w; val h = w * img.height / img.width
             val x = r.left + r.width() * it.x - w / 2; val y = r.top + if (it.wall) r.height() * it.y - h / 2 else r.height() * it.y - h
             drawBitmap(img, Rect(0, 0, img.width, img.height), RectF(x, y, x + w, y + h), Paint(Paint.FILTER_BITMAP_FLAG))

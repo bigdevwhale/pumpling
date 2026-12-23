@@ -56,7 +56,11 @@ data class Settings(
     val awake: Boolean = true,                  // the screen stays on during a workout (#40)
     val backdrops: Set<String> = emptySet(),    // other looks for the places, bought (#30)
     val backdrop: List<String> = emptyList(),   // …and the ones chosen, at most one a place; none = the place's own
+    val put: Set<String> = emptySet(),          // things put out at home and outside (#52): «home:plant»; the gym keeps [hidden]
+    val figure: String = "",                    // the body on the muscle maps (#51): m · f · "" = as the strength standards
 ) {
+    val femaleFigure: Boolean get() = figure.ifEmpty { sex } == "f"
+
     /** The plans as (day, workout id), from today on. */
     fun plans(from: Long): List<Pair<Long, Long>> = planned.mapNotNull { p -> p.split(':').takeIf { it.size == 2 }?.let { (d, w) -> d.toLongOrNull()?.let { dd -> w.toLongOrNull()?.let { dd to it } } } }
         .filter { it.first >= from }.sortedBy { it.first }
@@ -72,6 +76,7 @@ data class Settings(
         put("restOver", restOver); put("placeTimes", placeTimes); put("planned", JSONArray(planned)); put("room", room)
         put("goalPlaces", JSONArray(goalPlaces.toList())); put("goalMin", goalMin); put("awake", awake)
         put("backdrops", JSONArray(backdrops.toList())); put("backdrop", JSONArray(backdrop))
+        put("put", JSONArray(put.toList())); put("figure", figure)
     }
 
     companion object {
@@ -87,7 +92,7 @@ data class Settings(
                 j.optBoolean("weather", true), (j.optJSONArray("remindDays")?.let { a -> (0 until a.length()).map { a.getInt(it) } } ?: emptyList()).toSet(),
                 j.optInt("remindAt", 18 * 60), j.optBoolean("health"), set("achieved"),
                 j.optBoolean("restOver"), j.optBoolean("placeTimes", true), list("planned"), j.optString("room", "gym"),
-                set("goalPlaces"), j.optInt("goalMin"), j.optBoolean("awake", true), set("backdrops"), list("backdrop"))
+                set("goalPlaces"), j.optInt("goalMin"), j.optBoolean("awake", true), set("backdrops"), list("backdrop"), set("put"), j.optString("figure"))
         }
     }
 }

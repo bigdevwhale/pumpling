@@ -53,6 +53,7 @@ import app.pumpling.domain.relDay
 import app.pumpling.domain.sp
 import app.pumpling.domain.stage
 import app.pumpling.domain.today
+import app.pumpling.domain.things
 import app.pumpling.domain.tr
 import app.pumpling.domain.weekStart
 import app.pumpling.ui.Data
@@ -97,7 +98,7 @@ fun HomeScreen(d: Data, nav: Nav) {
         Box(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).card(22.dp).clickable { nav.push(Screen.Shop) }) {
             val sky = remember(d.s.outside, d.s.lat, System.currentTimeMillis() / 300_000) { app.pumpling.ui.art.Sky.of(d.s) }
             val place = d.live?.let { app.pumpling.domain.Place.of(it.place) } ?: app.pumpling.domain.Place.of(d.s.room) ?: app.pumpling.domain.Place.GYM
-            GymScene(d.team, d.s.items - d.s.hidden, if (d.live != null) Pose.WORK else if (asleep) Pose.SLEEP else Pose.IDLE, sky = sky,
+            GymScene(d.team, d.s.things(place), if (d.live != null) Pose.WORK else if (asleep) Pose.SLEEP else Pose.IDLE, sky = sky,
                 place = place, backdrop = app.pumpling.domain.Backdrops.of(d.s.backdrop, place)?.id)
             Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(38.dp).clip(CircleShape).background(Color(0x66000000)).clickable { nav.share = ShareReq(CardKind.GYM) },
                 contentAlignment = Alignment.Center) { Icon(Icons.SHARE, Color.White, 19.dp) }

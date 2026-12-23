@@ -36,6 +36,8 @@ import app.pumpling.domain.Pets
 import app.pumpling.domain.Quests
 import app.pumpling.domain.Records
 import app.pumpling.domain.Rec
+import app.pumpling.domain.Rooms
+import app.pumpling.domain.withThing
 import app.pumpling.domain.Shop
 import app.pumpling.domain.Tally
 import app.pumpling.domain.Units
@@ -409,10 +411,12 @@ class AppContainer(context: Context) {
         dao.update(p.copy(slot = slot))
     }
 
-    suspend fun buy(id: String): Boolean {
+    /** Buys a thing and puts it out in [place] – in the gym if it has no spot there (#52). */
+    suspend fun buy(id: String, place: Place = Place.GYM): Boolean {
         val it = Shop.byId[id] ?: return false; val s = settings.now()
         if (s.plates < it.price || id in s.items) return false
-        settings.update { st -> st.copy(plates = st.plates - it.price, items = st.items + id) }
+        val at = if (Rooms.fits(id, place)) place else Place.GYM
+        settings.update { st -> st.copy(plates = st.plates - it.price, items = st.items + id).withThing(id, Place.GYM, at == Place.GYM).withThing(id, at, true) }
         return true
     }
 

@@ -138,6 +138,7 @@ fun Root(s: Settings) {
     val own by c.dao.ownEx().collectAsState(initial = emptyList())
     LaunchedEffect(own) { Catalog.own = own.filter { !it.archived }.map { it.toEx() } }
     Units.lb = s.lb
+    app.pumpling.ui.components.BodyArt.female = s.femaleFigure
     val data = remember(s, workouts, sets, pets, bodies, routines, own) { Data(s, workouts, sets, pets, bodies, routines, own) }
     val nav = remember { Nav().apply { tab = Start.tab } }
     var note by remember { mutableStateOf<String?>(null) }

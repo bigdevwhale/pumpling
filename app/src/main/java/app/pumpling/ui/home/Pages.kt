@@ -1,5 +1,11 @@
 package app.pumpling.ui.home
 
+import androidx.compose.foundation.verticalScroll
+import app.pumpling.domain.Place
+import androidx.compose.foundation.selection.toggleable
+import app.pumpling.domain.withThing
+import app.pumpling.domain.things
+import app.pumpling.domain.Rooms
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -115,48 +121,71 @@ fun ShopPage(d: Data, nav: Nav) {
     val c = LocalContext.current.container
     var preview by remember { mutableStateOf<String?>(null) }
     var look by remember { mutableStateOf<app.pumpling.domain.Backdrop?>(null) }   // a look tried on (#30)
-    val room = app.pumpling.domain.Place.of(d.s.room) ?: app.pumpling.domain.Place.GYM
-    val shownPlace = look?.place ?: room
-    // whatever is tried on shows in the scene at the top, so the page goes up to it
+    val room = Place.of(d.s.room) ?: Place.GYM
+    var at by remember { mutableStateOf<Place?>(null) }   // the place being furnished (#52); none = where the team lives
+    // a thing with no spot there is tried on in the gym
+    fun spotFor(id: String) = (at ?: room).takeIf { Rooms.fits(id, it) } ?: Place.GYM
+    val shownPlace = look?.place ?: preview?.let { spotFor(it) } ?: at ?: room
+    // whatever is tried on or put out shows in the scene, so it stays at the top; on a low screen the page goes up to it instead
+    val pin = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 600
     val scroll = androidx.compose.foundation.rememberScrollState()
-    LaunchedEffect(look, preview) { if (look != null || preview != null) scroll.animateScrollTo(0) }
-    Page(tr("Зал", "The gym"), { nav.pop() }, state = scroll, action = {
+    LaunchedEffect(look, preview) { if (!pin && (look != null || preview != null)) scroll.animateScrollTo(0) }
+    val scene = @Composable { Box(Modifier.card(22.dp)) { GymScene(d.team, d.s.things(shownPlace), Pose.IDLE, preview = preview, sky = app.pumpling.ui.art.Sky.of(d.s),
+        place = shownPlace, backdrop = look?.id ?: app.pumpling.domain.Backdrops.of(d.s.backdrop, shownPlace)?.id) } }
+    Page(tr("Зал", "The gym"), { nav.pop() }, scroll = false, action = {
         Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.PLATE, C.gold, 18.dp); Text(" ${fmt(d.s.plates)}", style = T.numS.copy(color = C.gold)) } }) {
-        Box(Modifier.card(22.dp)) { GymScene(d.team, d.s.items - d.s.hidden, Pose.IDLE, preview = preview, sky = app.pumpling.ui.art.Sky.of(d.s),
-            place = shownPlace, backdrop = look?.id ?: app.pumpling.domain.Backdrops.of(d.s.backdrop, shownPlace)?.id) }
-        app.pumpling.ui.components.Hint("shop", d.s.seen, Icons.PLATE, tr("Обставьте зал", "Furnish the gym"), tr("Блины дают за тренировки, рекорды и задания. Нажмите на вещь – она появится в зале на примерку.", "Plates come from workouts, records and quests. Tap a thing to try it in the gym."), Modifier.padding(vertical = 12.dp))
+        if (pin) scene()
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+        if (!pin) scene()
+        app.pumpling.ui.components.Hint("shop", d.s.seen, Icons.PLATE, tr("Обставьте зал", "Furnish the gym"), tr("Блины дают за тренировки, рекорды и задания. Нажмите на вещь, чтобы примерить её. Купленную можно поставить в зале, дома и на улице – везде, где ей есть место.", "Plates come from workouts, records and quests. Tap a thing to try it on. A bought one can stand in the gym, at home and outside, wherever it has a spot."), Modifier.padding(vertical = 12.dp))
         if ("shop" in d.s.seen) Spacer(Modifier.height(12.dp))
         // where the team lives between workouts: the gym with its things, home or outside
         Text(tr("Где живёт команда", "Where the team lives"), style = T.bodyB, modifier = Modifier.padding(bottom = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (p in listOf(app.pumpling.domain.Place.GYM, app.pumpling.domain.Place.HOME, app.pumpling.domain.Place.STREET))
-                app.pumpling.ui.components.Chip(p.label, d.s.room == p.code) { look = null; c.write { settings.update { s -> s.copy(room = p.code) } } }
+            for (p in listOf(Place.GYM, Place.HOME, Place.STREET))
+                app.pumpling.ui.components.Chip(p.label, d.s.room == p.code) { look = null; preview = null; at = null; c.write { settings.update { s -> s.copy(room = p.code) } } }
         }
-        Text(if (d.s.room == "gym") tr("На главном экране команда в зале, с купленными вещами. Во время тренировки – там, где вы её отметили.", "On the home screen the team is in the gym, with the things bought. During a workout, wherever you marked it.")
-             else tr("На главном экране команда ${if (d.s.room == "home") "дома" else "на улице"}. Купленные вещи стоят в зале – они видны, если выбрать зал.", "On the home screen the team is ${if (d.s.room == "home") "at home" else "outside"}. The things bought stay in the gym and show when the gym is chosen."),
+        Text(tr("Здесь команда на главном экране. Во время тренировки – там, где вы её отметили.", "This is where the team is on the home screen. During a workout, wherever you marked it."),
             style = T.small, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
         val ctx = LocalContext.current
-        Backdrops(d, look) { look = it; preview = null }
-        Text(tr("Вещи для зала", "Things for the gym"), style = T.bodyB, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+        Backdrops(d, look) { look = it; preview = null; at = null }
+        Text(tr("Вещи", "Things"), style = T.bodyB, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
+        Text(tr("Отметьте под вещью, где ей стоять. Можно сразу в нескольких местах.", "Mark under a thing where it stands. It can be in several places at once."), style = T.small, modifier = Modifier.padding(bottom = 8.dp))
         Shop.all.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { it ->
-                    val owned = it.id in d.s.items; val shown = owned && it.id !in d.s.hidden
-                    Column(Modifier.weight(1f).card(18.dp).clickable { preview = it.id; look = null; if (room != app.pumpling.domain.Place.GYM) c.write { settings.update { s -> s.copy(room = "gym") } } }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val owned = it.id in d.s.items
+                    Column(Modifier.weight(1f).card(18.dp).clickable { preview = it.id; look = null }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         val img = Art.item(ctx, it.id)
                         Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
                             if (img != null) androidx.compose.foundation.Image(img, null, Modifier.size(80.dp), filterQuality = FilterQuality.Medium) }
                         Text(it.name, style = T.smallB, textAlign = TextAlign.Center, maxLines = 2)
                         Spacer(Modifier.height(8.dp))
-                        if (owned) Ghost(if (shown) tr("Убрать", "Put away") else tr("Поставить", "Put out"), small = true) {
-                            c.write { settings.update { s -> s.copy(hidden = if (shown) s.hidden + it.id else s.hidden - it.id) } } }
-                        else Btn("${it.price}", enabled = d.s.plates >= it.price, small = true, color = C.gold) { c.write { if (buy(it.id)) say(tr("${it.name} – в зале!", "${it.name} is in the gym!")) } }
+                        if (owned) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { for (p in Rooms.places) if (Rooms.fits(it.id, p)) {
+                            val here = it.id in d.s.things(p)
+                            PlaceTag(p.label, here) { preview = null; look = null; at = p; c.write { settings.update { s -> s.withThing(it.id, p, !here) } } }
+                        } }
+                        else Btn("${it.price}", enabled = d.s.plates >= it.price, small = true, color = C.gold) { val to = spotFor(it.id); c.write { if (buy(it.id, to)) {
+                            preview = null; look = null; at = to
+                            say(when (to) {
+                                Place.HOME -> tr("${it.name} – дома!", "${it.name} is at home!")
+                                Place.STREET -> tr("${it.name} – на улице!", "${it.name} is outside!")
+                                else -> tr("${it.name} – в зале!", "${it.name} is in the gym!") }) } } }
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+        Spacer(Modifier.height(30.dp))
+        }
     }
+}
+
+/** One place under a thing: filled when the thing stands there. Three fit in a card. */
+@Composable
+private fun PlaceTag(text: String, on: Boolean, onTap: () -> Unit) {
+    Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) C.acc else C.card2).toggleable(on, role = androidx.compose.ui.semantics.Role.Checkbox) { onTap() }.padding(horizontal = 9.dp, vertical = 9.dp)) {
+        Text(text, style = T.tiny.copy(color = if (on) androidx.compose.ui.graphics.Color.White else C.ink), maxLines = 1) }
 }
 
 /**
@@ -168,11 +197,11 @@ private fun Backdrops(d: Data, look: app.pumpling.domain.Backdrop?, onTry: (app.
     val c = LocalContext.current.container; val ctx = LocalContext.current
     Text(tr("Фоны", "Backdrops"), style = T.bodyB, modifier = Modifier.padding(bottom = 2.dp))
     Text(tr("Другой вид для зала, дома и улицы. Нажмите, чтобы примерить.", "Another look for the gym, home and outside. Tap one to try it on."), style = T.small, modifier = Modifier.padding(bottom = 8.dp))
-    for (place in listOf(app.pumpling.domain.Place.GYM, app.pumpling.domain.Place.HOME, app.pumpling.domain.Place.STREET)) {
+    for (place in listOf(Place.GYM, Place.HOME, Place.STREET)) {
         val up = app.pumpling.domain.Backdrops.of(d.s.backdrop, place)
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // the place's own look first, then the ones to buy
-            val own = Art.get(ctx, if (place == app.pumpling.domain.Place.GYM) "gym_bg" else "${place.code}_bg")
+            val own = Art.get(ctx, if (place == Place.GYM) "gym_bg" else "${place.code}_bg")
             Look(own, place.label, up == null, null, Modifier.weight(1f)) {
                 onTry(null); c.write { useBackdrop(place, ""); settings.update { s -> s.copy(room = place.code) } } }
             app.pumpling.domain.Backdrops.all.filter { it.place == place }.forEach { b ->
@@ -299,15 +328,15 @@ fun SettingsPage(d: Data, nav: Nav) {
                 Setting(Icons.GYM, C.ok, tr("Что идёт в цель", "What counts"),
                     if (!app.pumpling.domain.Goal.narrowed(s)) tr("Любая тренировка", "Any workout")
                     else listOfNotNull(
-                        s.goalPlaces.takeIf { it.isNotEmpty() }?.let { ps -> app.pumpling.domain.Place.entries.filter { it.code in ps }.joinToString(", ") { it.label } },
+                        s.goalPlaces.takeIf { it.isNotEmpty() }?.let { ps -> Place.entries.filter { it.code in ps }.joinToString(", ") { it.label } },
                         s.goalMin.takeIf { it > 0 }?.let { tr("от $it мин", "$it min or longer") },
                     ).joinToString(" · ").replaceFirstChar { it.uppercase() } + tr(". Остальные тренировки кормят питомцев, но в цель не идут", ". Other workouts still feed the pets, they just don't count")) {
                     Column {
                         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Chip(tr("Все места", "Any place"), s.goalPlaces.isEmpty()) { set { it.copy(goalPlaces = emptySet()) } }
-                            app.pumpling.domain.Place.entries.forEach { pl -> Chip(pl.label, pl.code in s.goalPlaces) {
+                            Place.entries.forEach { pl -> Chip(pl.label, pl.code in s.goalPlaces) {
                                 set { st -> val ps = if (pl.code in st.goalPlaces) st.goalPlaces - pl.code else st.goalPlaces + pl.code
-                                    st.copy(goalPlaces = if (ps.size == app.pumpling.domain.Place.entries.size) emptySet() else ps) } } }
+                                    st.copy(goalPlaces = if (ps.size == Place.entries.size) emptySet() else ps) } } }
                         }
                         androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(0, 20, 30, 45, 60).forEach { m -> Chip(if (m == 0) tr("любой длины", "any length") else tr("от $m мин", "$m+ min"), s.goalMin == m) { set { it.copy(goalMin = m) } } }
@@ -394,6 +423,8 @@ fun SettingsPage(d: Data, nav: Nav) {
                     Field(bw, { v -> bw = v; v.replace(',', '.').toDoubleOrNull()?.let { x -> set { it.copy(bodyweight = toKg(x)) } } }, "70", Modifier.fillMaxWidth(), number = true) }
                 Setting(Icons.TROPHY, C.gold, tr("Нормативы силы", "Strength standards"), tr("По каким таблицам считать уровень: новичок … элита", "Which tables to rate you by: beginner … elite")) {
                     Segments(listOf(tr("мужские", "men"), tr("женские", "women"), tr("не надо", "skip")), when (s.sex) { "m" -> 0; "f" -> 1; else -> 2 }) { i -> set { it.copy(sex = listOf("m", "f", "")[i]) } } }
+                Setting(Icons.ARM, C.acc, tr("Фигура на карте мышц", "The figure on the muscle map"), tr("В тренировках, упражнениях, летописи и на открытках", "In workouts, exercises, stats and on the cards")) {
+                    Segments(listOf(tr("мужская", "male"), tr("женская", "female")), if (s.femaleFigure) 1 else 0) { i -> set { it.copy(figure = if (i == 1) "f" else "m") } } }
                 Setting(Icons.TARGET, C.ok, tr("Цели", "Goals"), tr("Помогают подбирать программы", "Help pick routines")) {
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         app.pumpling.ui.journal.Goal.entries.forEach { g -> val on = g.name in s.goals
