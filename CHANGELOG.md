@@ -6,6 +6,15 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.19.1] - 2026-12-30
+
+### Fixed
+- **The young squirrel no longer floats (#53):** a stray piece of another drawing was left under its paws, so it stood above the floor.
+
+<!-- tg
+Белка больше не летает: подросшая белка снова стоит на полу, а не висит над ним.
+-->
+
 ## [1.19.0] - 2026-12-23
 
 ### Added
